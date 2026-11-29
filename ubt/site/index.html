@@ -1,0 +1,1148 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ҰБТ Дайындық Алаңы</title>
+<meta name="description" content="ҰБТ-ға пән бойынша дайындық: теория, шешімі бар жаттығу, таймері бар симуляция.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Unbounded:wght@500;700&display=swap">
+<style>
+/* Layout: answer-sheet notebook — a single 1040px column, bubbles (A–D) as the recurring mark, mono digits for scores and time. */
+:root {
+  --paper: #F2F5F9;
+  --card: #FFFFFF;
+  --ink: #13203A;
+  --muted: #586480;
+  --line: #D8DFEA;
+  --sky: #0A7FB3;
+  --sky-soft: #E0F0F8;
+  --sun: #B98A00;
+  --sun-soft: #FAF0CF;
+  --ok: #16804A;
+  --ok-soft: #E0F3E8;
+  --bad: #C23A3A;
+  --bad-soft: #FAE6E6;
+  --on-ink: #FFFFFF;
+  --f-display: "Unbounded", "Golos Text", system-ui, sans-serif;
+  --f-body: "Golos Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --hdr: 58px;
+  --r: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0C1220; --card: #141C2D; --ink: #E4E9F3; --muted: #98A3BA; --line: #253048;
+    --sky: #45B5E5; --sky-soft: #11304A; --sun: #EEC341; --sun-soft: #3A3014;
+    --ok: #46CE86; --ok-soft: #123628; --bad: #FF7B7B; --bad-soft: #3E1C22; --on-ink: #0C1220;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0C1220; --card: #141C2D; --ink: #E4E9F3; --muted: #98A3BA; --line: #253048;
+  --sky: #45B5E5; --sky-soft: #11304A; --sun: #EEC341; --sun-soft: #3A3014;
+  --ok: #46CE86; --ok-soft: #123628; --bad: #FF7B7B; --bad-soft: #3E1C22; --on-ink: #0C1220;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+.who { font-size: 13.5px; font-weight: 600; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auth-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.auth-tabs button { background: none; border: 0; padding: 8px 12px; font-weight: 600; color: var(--muted); border-bottom: 2.5px solid transparent; margin-bottom: -1px; cursor: pointer; }
+.auth-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--sky); }
+.auth-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 12px; }
+.auth-form .full { grid-column: 1 / -1; }
+.err { color: var(--bad); font-size: 14px; font-weight: 500; }
+@media (max-width: 760px) { .who { display: none; } }
+body { background: var(--paper); color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.55; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--card); }
+button, input, select { font: inherit; color: inherit; }
+a { color: var(--sky); }
+:focus-visible { outline: 2.5px solid var(--sky); outline-offset: 2px; }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+
+/* header */
+.hdr { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: var(--card); border-bottom: 1px solid var(--line); }
+.hdr-in { max-width: 1072px; margin: 0 auto; min-height: var(--hdr); display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 8px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); margin-right: auto; }
+.brand-mark { font-family: var(--f-display); font-weight: 700; font-size: 13px; letter-spacing: .04em; background: var(--ink); color: var(--on-ink); border-radius: 8px; padding: 6px 8px; }
+.brand-name { font-family: var(--f-display); font-weight: 500; font-size: 15px; }
+.nav { display: flex; gap: 2px; flex-wrap: wrap; }
+.nav a { text-decoration: none; color: var(--muted); font-weight: 500; padding: 6px 10px; border-radius: 8px; font-size: 15px; }
+.nav a:hover { color: var(--ink); background: var(--paper); }
+.nav a[aria-current="page"] { color: var(--ink); background: var(--sky-soft); }
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.status[data-s="synced"] i { background: var(--ok); }
+.status[data-s="error"] i { background: var(--bad); }
+.status[data-s="checking"] i { background: var(--sun); }
+
+main { max-width: 1072px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 64px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(24px, 4.2vw, 34px); line-height: 1.15; letter-spacing: -.01em; }
+h2 { font-family: var(--f-display); font-weight: 500; font-size: 18px; letter-spacing: .005em; }
+h3 { font-size: 17px; font-weight: 600; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.section { display: flex; flex-direction: column; gap: 14px; margin-top: 34px; }
+.eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 600; }
+
+/* intro */
+.intro { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.intro p.lead { color: var(--muted); max-width: 58ch; margin: 10px 0 0; font-size: 17px; }
+.format { display: flex; flex-wrap: wrap; gap: 0; margin-top: 20px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); overflow: hidden; width: fit-content; max-width: 100%; }
+.format div { padding: 10px 16px; border-right: 1px solid var(--line); }
+.format div:last-child { border-right: 0; }
+.format b { display: block; font-family: var(--f-mono); font-size: 20px; font-weight: 700; }
+.format span { font-size: 12.5px; color: var(--muted); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; }
+.me h3 { font-size: 16px; }
+.me-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.me-stats div { display: flex; flex-direction: column; }
+.me-stats b { font-family: var(--f-mono); font-size: 22px; }
+.me-stats span { font-size: 12.5px; color: var(--muted); }
+.form { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 10px; margin-top: 12px; }
+.form .full { grid-column: 1 / -1; }
+label.f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 500; }
+input.in, select.in { border: 1px solid var(--line); background: var(--paper); border-radius: 9px; padding: 9px 11px; min-width: 0; width: 100%; }
+input.in:focus, select.in:focus { border-color: var(--sky); outline: none; box-shadow: 0 0 0 3px var(--sky-soft); }
+.note { font-size: 13.5px; color: var(--muted); }
+
+/* subject tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.tile { display: flex; flex-direction: column; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 15px; text-decoration: none; color: var(--ink); transition: border-color .15s, transform .15s; }
+.tile:hover { border-color: var(--sky); transform: translateY(-1px); }
+.tile-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.code { font-family: var(--f-mono); font-size: 11.5px; font-weight: 700; letter-spacing: .06em; border: 1.5px solid currentColor; color: var(--sky); padding: 1px 6px; border-radius: 6px; }
+.tile-name { font-weight: 600; font-size: 16.5px; line-height: 1.3; }
+.tile-meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.bar { height: 6px; background: var(--paper); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); }
+.bar i { display: block; height: 100%; background: var(--sky); border-radius: 99px; }
+.bar.ok i { background: var(--ok); } .bar.mid i { background: var(--sun); } .bar.low i { background: var(--bad); }
+.flag { font-size: 12px; font-weight: 600; color: var(--bad); }
+.actions-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.cta { display: flex; gap: 14px; align-items: center; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
+.cta:hover { border-color: var(--sky); }
+.cta .glyph { flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: var(--sky-soft); color: var(--sky); font-family: var(--f-mono); font-weight: 700; }
+.cta.warm .glyph { background: var(--sun-soft); color: var(--sun); }
+.cta b { display: block; }
+.cta span { font-size: 13.5px; color: var(--muted); }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); background: var(--card); padding: 10px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; text-decoration: none; color: var(--ink); }
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn.primary { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.btn.primary:hover:not(:disabled) { opacity: .9; }
+.btn.ghost { background: transparent; }
+.btn.danger { color: var(--bad); border-color: var(--bad); background: transparent; }
+.btn.sm { padding: 6px 11px; font-size: 14px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+
+/* subject page */
+.crumb { font-size: 14px; text-decoration: none; color: var(--muted); }
+.crumb:hover { color: var(--ink); }
+.subj-head { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.subj-head .meta { color: var(--muted); font-size: 14.5px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-top: 22px; overflow-x: auto; }
+.tabs button { background: none; border: 0; padding: 10px 14px; font-weight: 600; color: var(--muted); border-bottom: 2.5px solid transparent; margin-bottom: -1px; cursor: pointer; white-space: nowrap; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--sky); }
+.panel { padding-top: 20px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 14px; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.chip .dot.ok { background: var(--ok); } .chip .dot.mid { background: var(--sun); } .chip .dot.low { background: var(--bad); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
+.seg button { border: 0; background: none; padding: 7px 14px; cursor: pointer; font-weight: 500; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--sky-soft); color: var(--ink); font-weight: 700; }
+.setup { display: flex; flex-direction: column; gap: 18px; }
+.setup-row { display: flex; flex-direction: column; gap: 8px; }
+.theory { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 14px; }
+.theory .card { min-width: 0; }
+.theory .card > div { overflow-x: auto; }
+.theory .card h3 { margin-bottom: 8px; }
+.theory .card p { margin: 6px 0; }
+.tip { background: var(--sun-soft); border-radius: 8px; padding: 8px 11px; font-size: 14.5px; }
+table.mini { border-collapse: collapse; font-size: 14.5px; margin: 6px 0; width: 100%; }
+table.mini th, table.mini td { border-bottom: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+table.mini th { font-family: var(--f-mono); font-weight: 700; white-space: nowrap; color: var(--sky); }
+.scroll { overflow-x: auto; max-width: 100%; }
+
+/* question */
+.run-top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.prog { flex: 1; height: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+.prog i { display: block; height: 100%; background: var(--sky); }
+.q { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.q-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 13px; color: var(--muted); }
+.q-kind { margin-left: auto; }
+.q-num { font-family: var(--f-mono); font-weight: 700; color: var(--ink); }
+.q-text { font-size: 17.5px; font-weight: 500; line-height: 1.5; max-width: 70ch; overflow-x: auto; }
+.q-text pre, .ctx-body pre { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; font-size: 14.5px; font-weight: 400; margin: 8px 0 0; }
+code { font-family: var(--f-mono); font-size: .92em; }
+.ctx { border: 1px solid var(--line); background: var(--paper); border-radius: 10px; }
+.ctx summary { cursor: pointer; padding: 9px 13px; font-weight: 600; font-size: 14px; color: var(--sky); }
+.ctx-body { padding: 0 14px 10px; font-size: 15.5px; max-width: 75ch; }
+.ctx-body p { margin: 6px 0; }
+.ctx-body ul { margin: 6px 0; padding-left: 20px; }
+.opts { display: flex; flex-direction: column; gap: 8px; }
+.opt { display: flex; align-items: center; gap: 12px; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; width: 100%; min-width: 0; }
+.opt:hover:not(:disabled) { border-color: var(--ink); }
+.opt:disabled { cursor: default; color: var(--ink); }
+.opt-t { min-width: 0; overflow-x: auto; }
+.bub { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--muted); display: grid; place-items: center; font-family: var(--f-mono); font-weight: 700; font-size: 13px; color: var(--muted); background: var(--card); }
+.bub.sm { width: 24px; height: 24px; font-size: 11.5px; }
+.opt.sel { border-color: var(--ink); }
+.opt.sel .bub { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.opt.right { border-color: var(--ok); background: var(--ok-soft); }
+.opt.right .bub { border-color: var(--ok); color: var(--ok); }
+.opt.right.sel .bub { background: var(--ok); color: var(--on-ink); }
+.opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.opt.wrong .bub { background: var(--bad); border-color: var(--bad); color: var(--on-ink); }
+.opt.missed { border-style: dashed; }
+.m-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.m-left, .m-right { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.m-left li, .m-right li { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; min-width: 0; }
+.m-n { font-family: var(--f-mono); font-weight: 700; width: 22px; flex: none; }
+.m-grid { border-collapse: separate; border-spacing: 6px; }
+.m-grid th { font-family: var(--f-mono); font-size: 13px; color: var(--muted); font-weight: 700; }
+.m-grid td { padding: 0; }
+.cell { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--muted); background: var(--card); cursor: pointer; padding: 0; }
+.cell.sel { background: var(--ink); border-color: var(--ink); }
+.cell.right { border-color: var(--ok); box-shadow: inset 0 0 0 3px var(--ok-soft); }
+.cell.right.sel { background: var(--ok); }
+.cell.wrong { background: var(--bad); border-color: var(--bad); }
+.cell:disabled { cursor: default; }
+.hint { font-size: 13.5px; color: var(--muted); }
+
+.fb { border-radius: var(--r); padding: 14px 16px; margin-top: 12px; border: 1px solid; display: flex; flex-direction: column; gap: 6px; }
+.fb.ok { background: var(--ok-soft); border-color: var(--ok); }
+.fb.bad { background: var(--bad-soft); border-color: var(--bad); }
+.fb.part { background: var(--sun-soft); border-color: var(--sun); }
+.fb-h { font-weight: 700; }
+.fb.ok .fb-h { color: var(--ok); } .fb.bad .fb-h { color: var(--bad); } .fb.part .fb-h { color: var(--sun); }
+.fb-ans { font-size: 14.5px; }
+.fb-ex { font-size: 15px; max-width: 72ch; overflow-x: auto; }
+
+/* results */
+.score { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.score b { font-family: var(--f-mono); font-size: clamp(40px, 8vw, 60px); line-height: 1; }
+.score span { font-family: var(--f-mono); font-size: 20px; color: var(--muted); }
+.rows { display: flex; flex-direction: column; gap: 10px; }
+.row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr) auto; gap: 12px; align-items: center; }
+.row .bar { position: relative; height: 10px; overflow: visible; }
+.row .bar i { border-radius: 99px; }
+.thr { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); opacity: .55; }
+.pill { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 99px; white-space: nowrap; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.neutral { background: var(--paper); color: var(--muted); border: 1px solid var(--line); }
+
+/* simulation */
+.pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.pair { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; background: var(--card); cursor: pointer; text-align: left; }
+.pair[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.pair .bub { width: 20px; height: 20px; }
+.pair[aria-pressed="true"] .bub { background: var(--ink); border-color: var(--ink); }
+.fmt { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+.fmt th, .fmt td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.fmt th { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.fmt td.n { font-family: var(--f-mono); }
+.simbar { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--hdr)); z-index: 5; background: var(--paper); padding-block: 10px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.simbar-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.clock { font-family: var(--f-mono); font-weight: 700; font-size: 22px; padding: 2px 12px; border-radius: 9px; background: var(--card); border: 1px solid var(--line); }
+.clock.warn { color: var(--bad); border-color: var(--bad); }
+.secs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.sec { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 9px; padding: 6px 11px; cursor: pointer; font-size: 13.5px; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.sec[aria-selected="true"] { border-color: var(--ink); background: var(--ink); color: var(--on-ink); }
+.sec .mono { font-size: 12px; opacity: .8; }
+.grid-n { display: flex; flex-wrap: wrap; gap: 5px; }
+.gn { width: 34px; height: 30px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); font-family: var(--f-mono); font-size: 12.5px; cursor: pointer; padding: 0; }
+.gn.done { background: var(--sky-soft); border-color: var(--sky); }
+.gn.cur { outline: 2px solid var(--ink); outline-offset: 1px; }
+.confirm { border: 1px solid var(--ink); border-radius: var(--r); padding: 14px 16px; background: var(--card); display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+
+/* teacher */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.kpi { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; }
+.kpi b { display: block; font-family: var(--f-mono); font-size: 26px; }
+.kpi span { font-size: 13px; color: var(--muted); }
+.tbl { border-collapse: collapse; width: 100%; min-width: 720px; font-size: 14.5px; background: var(--card); }
+.tbl th, .tbl td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.tbl th { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; background: var(--paper); }
+.tbl td.n { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.tbl tr.st { cursor: pointer; }
+.tbl tr.st:hover td { background: var(--paper); }
+.tbl-wrap { border: 1px solid var(--line); border-radius: var(--r); overflow-x: auto; }
+.weak { display: flex; flex-wrap: wrap; gap: 4px; }
+.weak span { font-size: 12px; background: var(--bad-soft); color: var(--bad); border-radius: 6px; padding: 1px 7px; }
+.detail td { background: var(--paper); }
+.detail-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; padding: 6px 0; }
+.att { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; }
+.att li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--line); padding-bottom: 4px; }
+.empty { text-align: center; padding: 34px 18px; border: 1px dashed var(--line); border-radius: var(--r); color: var(--muted); background: var(--card); }
+.empty b { display: block; color: var(--ink); font-size: 17px; margin-bottom: 6px; }
+.mist-list { display: flex; flex-direction: column; gap: 10px; }
+.mist { display: flex; align-items: center; gap: 12px; justify-content: space-between; flex-wrap: wrap; }
+.preview { font-size: 14.5px; color: var(--muted); border-left: 2px solid var(--line); padding-left: 10px; }
+
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--on-ink); padding: 9px 16px; border-radius: 10px; font-size: 14px; z-index: 20; }
+textarea.copy { width: 100%; min-height: 90px; border: 1px solid var(--line); border-radius: 9px; padding: 9px; background: var(--paper); font-family: var(--f-mono); font-size: 13px; }
+mjx-container { max-width: 100%; }
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; }
+
+@media (max-width: 760px) {
+  .intro { grid-template-columns: minmax(0, 1fr); }
+  .m-wrap, .detail-in { grid-template-columns: minmax(0, 1fr); }
+  .row { grid-template-columns: minmax(0, 1fr) auto; }
+  .row .bar { grid-column: 1 / -1; grid-row: 2; }
+  .brand-name { display: none; }
+  .q { padding: 15px; }
+  .q-kind { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+  svg: { fontCache: 'global' },
+  options: { enableMenu: false },
+  startup: {
+    typeset: false,
+    ready() {
+      MathJax.startup.defaultReady();
+      MathJax.startup.promise.then(() => { window.__texReady = true; if (window.__texFlush) window.__texFlush(); });
+    }
+  }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg-full.js" async></script>
+<script src="config.js"></script>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-in">
+    <a class="brand" href="#"><span class="brand-mark">ҰБТ</span><span class="brand-name">Дайындық алаңы</span></a>
+    <nav class="nav" id="nav">
+      <a href="#" data-v="home">Пәндер</a>
+      <a href="#sim" data-v="sim">Симуляция</a>
+      <a href="#mistakes" data-v="mistakes">Қателер</a>
+    </nav>
+    <span class="who" id="who" hidden></span>
+    <span class="status" id="status" data-s="local" title="Нәтиже қайда сақталатыны"><i></i><span>Осы құрылғыда</span></span>
+  </div>
+</header>
+<main id="main"></main>
+<div class="toast" id="toast" hidden></div>
+
+<script type="application/json" id="qbank">[{"type":"single","topic":"Ежелгі дәуір","q":"1969–1970 жылдары «Алтын адам» табылған қорған:","opts":["Есік қорғаны","Бесшатыр қорғаны","Берел қорғаны","Шілікті қорғаны"],"ans":0,"ex":"Археолог Кемал Ақышев Есік қаласы маңындағы сақ қорғанынан алтын әшекейлі киім киген жауынгер жерлеуін тапты. Бұл — сақ мәдениетінің символы.","id":"hist-1","subj":"hist"},{"type":"single","topic":"Ежелгі дәуір","q":"Ғұн (хунну) мемлекетін б.з.б. 209 жылы күшейтіп, ірі державаға айналдырған билеуші:","opts":["Мөде","Бумын","Елтеріс","Тоныкөк"],"ans":0,"ex":"Мөде шаньюй б.з.б. 209 жылы билікке келіп, ғұн тайпаларын біріктірді. Бумын мен Елтеріс — түркі дәуірінің қағандары, Тоныкөк — түркі кеңесшісі.","id":"hist-2","subj":"hist"},{"type":"single","topic":"Түркі дәуірі","q":"552 жылы жужандарды талқандап, Түрік қағанатының негізін қалаған:","opts":["Бумын қаған","Істемі қаған","Күлтегін","Білге қаған"],"ans":0,"ex":"552 жыл — Түрік қағанатының құрылған жылы. Істемі — батыс бөліктің билеушісі, Күлтегін мен Білге — VIII ғасырдағы Шығыс түрік қағанатының тұлғалары.","id":"hist-3","subj":"hist"},{"type":"single","topic":"Түркі дәуірі","q":"Орхон-Енисей жазба ескерткіштерінің бірі құрметіне қойылған тұлға:","opts":["Күлтегін","Абылай","Жошы","Тәуке"],"ans":0,"ex":"Орхон ескерткіштері Күлтегін, Білге қаған және Тоныкөк құрметіне қойылған. Қалған үшеуі — кейінгі дәуірлердің тұлғалары.","id":"hist-4","subj":"hist"},{"type":"single","topic":"Ортағасыр","q":"751 жылғы Атлах шайқасында арабтар кімнің әскерін жеңді?","opts":["Қытайдың Тан империясы әскерін","Монғол әскерін","Ғұн әскерін","Парсы әскерін"],"ans":0,"ex":"Шешуші сәтте қарлұқтар арабтар жағына шықты. Тан әскері жеңілгеннен кейін Орта Азия мен Жетісуда ислам ықпалы күшейді.","id":"hist-5","subj":"hist"},{"type":"single","topic":"Ортағасыр","q":"«Диуани луғат-ит-түрік» еңбегінің авторы:","opts":["Махмұд Қашқари","Жүсіп Баласағұн","Әбу Насыр әл-Фараби","Қожа Ахмет Ясауи"],"ans":0,"ex":"Махмұд Қашқари — түркі тілдерінің сөздігін жасаған ғалым. Жүсіп Баласағұн «Құтадғу білігті», Ясауи «Диуани хикметті» жазды.","id":"hist-6","subj":"hist"},{"type":"single","topic":"Ортағасыр","q":"«Екінші ұстаз» атанған Әбу Насыр әл-Фараби дүниеге келген қала:","opts":["Отырар (Фараб)","Тараз","Сайрам","Түркістан"],"ans":0,"ex":"Фараби Сырдария бойындағы Отырар (Фараб) қаласында туған. Ол «Екінші ұстаз» атанған (біріншісі — Аристотель).","id":"hist-7","subj":"hist"},{"type":"single","topic":"Қазақ хандығы","q":"1465 жылы Қазақ хандығының негізін қалаған хандар:","opts":["Керей мен Жәнібек","Қасым мен Хақназар","Тәуке мен Есім","Абылай мен Әбілқайыр"],"ans":0,"ex":"Керей мен Жәнібек Әбілқайыр ханның билігіне наразы рулармен Шу мен Талас бойына, Моғолстанға көшіп, хандықтың негізін қалады.","id":"hist-8","subj":"hist"},{"type":"single","topic":"Қазақ хандығы","q":"«Жеті жарғы» заңдар жинағы қай ханның тұсында қабылданды?","opts":["Тәуке хан","Қасым хан","Есім хан","Хақназар хан"],"ans":0,"ex":"Хандар мен олардың заңдарын жұп етіп есте сақтаңыз: Қасым — «Қасым ханның қасқа жолы», Есім — «Есім ханның ескі жолы», Тәуке — «Жеті жарғы».","id":"hist-9","subj":"hist"},{"type":"single","topic":"Жоңғар шапқыншылығы","q":"«Ақтабан шұбырынды, Алқакөл сұлама» жылы:","opts":["1723 жыл","1643 жыл","1726 жыл","1756 жыл"],"ans":0,"ex":"1723 жылы жоңғарлардың жаппай шабуылынан қазақ халқы ауыр қасіретке ұшырады. 1726 — Ордабасы жиыны, 1643 — Орбұлақ шайқасы.","id":"hist-10","subj":"hist"},{"type":"single","topic":"Жоңғар шапқыншылығы","q":"1643 жылғы Орбұлақ шайқасында 600 сарбазбен жоңғарларға қарсы тұрған хан:","opts":["Жәңгір хан","Тәуке хан","Абылай хан","Әбілмәмбет хан"],"ans":0,"ex":"Жәңгір хан тау шатқалында ор қаздырып, аз әскермен көп әскерді тоқтатты. Оған Самарқан әміршісі Жалаңтөс батыр көмекке келді.","id":"hist-11","subj":"hist"},{"type":"single","topic":"Ресейге қосылу","q":"1731 жылы Ресей бодандығын қабылдаған Кіші жүз ханы:","opts":["Әбілқайыр хан","Абылай хан","Сәмеке хан","Жәңгір хан"],"ans":0,"ex":"1731 жылы 10 қазанда Әбілқайыр хан мен бірқатар старшындар ант берді. Бұл Кіші жүздің Ресей құрамына ену процесінің басы болды.","id":"hist-12","subj":"hist"},{"type":"single","topic":"Ұлт-азаттық қозғалыстар","q":"1783–1797 жылдары Кіші жүзде ұлт-азаттық көтерілісті басқарған:","opts":["Сырым Датұлы","Кенесары Қасымұлы","Исатай Тайманұлы","Жанқожа Нұрмұхамедұлы"],"ans":0,"ex":"Сырым Датұлы көтерілісі 14 жылға созылды. Кенесары — 1837–1847, Исатай — 1836–1838, Жанқожа — 1856–1857.","id":"hist-13","subj":"hist"},{"type":"single","topic":"Ұлт-азаттық қозғалыстар","q":"1837–1847 жылдары Қазақ хандығын қалпына келтіруді мақсат еткен көтеріліс жетекшісі:","opts":["Кенесары Қасымұлы","Сырым Датұлы","Махамбет Өтемісұлы","Есет Көтібарұлы"],"ans":0,"ex":"Кенесары Абылайдың немересі еді. 1841 жылы ол хан болып сайланды. Бұл көтеріліс XIX ғасырдағы ең ірі ұлт-азаттық қозғалыс болды.","id":"hist-14","subj":"hist"},{"type":"single","topic":"Ұлт-азаттық қозғалыстар","q":"Исатай Тайманұлы мен Махамбет Өтемісұлы бастаған көтеріліс болған аймақ:","opts":["Бөкей Ордасы (Ішкі Орда)","Жетісу","Сырдария бойы","Орта жүз"],"ans":0,"ex":"1836–1838 жылғы көтеріліс Бөкей Ордасында Жәңгір ханның және сұлтандардың озбырлығына қарсы бағытталды.","id":"hist-15","subj":"hist"},{"type":"single","topic":"ХХ ғасыр басы","q":"Алаш Орда үкіметінің (Ұлт кеңесінің) төрағасы болып сайланған:","opts":["Әлихан Бөкейхан","Ахмет Байтұрсынұлы","Міржақып Дулатұлы","Мұстафа Шоқай"],"ans":0,"ex":"1917 жылғы желтоқсанда өткен II жалпықазақ съезінде Ә. Бөкейхан Алаш Орда төрағасы болып сайланды. Мұстафа Шоқай Түркістан (Қоқан) автономиясын басқарды.","id":"hist-16","subj":"hist"},{"type":"single","topic":"Кеңес кезеңі","q":"Ұжымдастыру мен күштеп отырықшыландыру салдарынан болған ашаршылық жылдары:","opts":["1931–1933 жж.","1941–1945 жж.","1954–1960 жж.","1986 ж."],"ans":0,"ex":"Мал басының күштеп алынуы мен күштеп отырықшыландыру жаппай ашаршылыққа әкелді. Қазақ халқының үлкен бөлігі қырылып, көп адам шетелге көшіп кетті.","id":"hist-17","subj":"hist"},{"type":"single","topic":"Кеңес кезеңі","q":"Қазақстанда тың және тыңайған жерлерді игеру басталған жыл:","opts":["1954 жыл","1946 жыл","1965 жыл","1972 жыл"],"ans":0,"ex":"Тың игеру 1954 жылы басталды. Солтүстік өңірлерге көп адам қоныс аударды, бұл демографиялық құрылымды өзгертті.","id":"hist-18","subj":"hist"},{"type":"single","topic":"Тәуелсіздік","q":"1986 жылғы Желтоқсан оқиғасына тікелей себеп болған жағдай:","opts":["Д. Қонаевтың орнына Г. Колбиннің тағайындалуы","Семей полигонының жабылуы","Тың игерудің басталуы","Тәуелсіздіктің жариялануы"],"ans":0,"ex":"Қазақстан Компартиясының бірінші хатшысы Д. Қонаевтың орнына республикамен байланысы жоқ Г. Колбиннің тағайындалуы жастардың наразылығын туғызды.","id":"hist-19","subj":"hist"},{"type":"single","topic":"Тәуелсіздік","q":"Қазақстан Республикасының мемлекеттік тәуелсіздігі туралы Конституциялық заң қабылданған күн:","opts":["1991 ж. 16 желтоқсан","1990 ж. 25 қазан","1995 ж. 30 тамыз","1993 ж. 28 қаңтар"],"ans":0,"ex":"Ұқсас күндерді ажыратыңыз: 25.10.1990 — Мемлекеттік егемендік туралы декларация, 28.01.1993 — алғашқы Конституция, 30.08.1995 — қазіргі Конституция.","id":"hist-20","subj":"hist"},{"type":"single","topic":"Тәуелсіздік","q":"Семей ядролық сынақ полигоны жабылған жыл:","opts":["1991 жыл","1989 жыл","1995 жыл","1986 жыл"],"ans":0,"ex":"1991 жылы 29 тамызда полигонды жабу туралы жарлыққа қол қойылды. 1989 жылы «Невада–Семей» қозғалысы құрылды.","id":"hist-21","subj":"hist"},{"type":"single","topic":"Пайыздар","q":"Тауардың бағасы 8000 тг. Дүкен 15% жеңілдік жасады. Тауардың жаңа бағасы:","opts":["6800 тг","6500 тг","7200 тг","6850 тг"],"ans":0,"ex":"Жеңілдіктен кейін бағаның \\(100\\% - 15\\% = 85\\%\\)-ы қалады: \\(8000 \\cdot 0{,}85 = 6800\\) тг.","id":"mlit-1","subj":"mlit"},{"type":"single","topic":"Пайыздар","q":"Тауар бағасы алдымен 20%-ға өсті, содан кейін 20%-ға төмендеді. Соңғы баға бастапқы бағамен салыстырғанда:","opts":["4%-ға төмен","өзгерген жоқ","4%-ға жоғары","2%-ға төмен"],"ans":0,"ex":"\\(1{,}2 \\cdot 0{,}8 = 0{,}96\\), яғни бастапқы бағаның 96%-ы қалды. Екінші рет 20% үлкенірек бағадан алынады, сондықтан өзгерістер бірін-бірі жоймайды.","id":"mlit-2","subj":"mlit"},{"type":"single","topic":"Қозғалыс","q":"Автобус 180 км жолды 2,5 сағатта жүріп өтті. Оның орташа жылдамдығы:","opts":["72 км/сағ","70 км/сағ","75 км/сағ","90 км/сағ"],"ans":0,"ex":"\\(v = \\dfrac{s}{t} = \\dfrac{180}{2{,}5} = 72\\) км/сағ.","id":"mlit-3","subj":"mlit"},{"type":"single","topic":"Статистика","q":"Бес оқушы мынадай балл жинады: 70, 85, 90, 85, 100. Осы деректердің медианасы:","opts":["85","86","90","70"],"ans":0,"ex":"Сандарды өсу ретімен жазамыз: 70, 85, 85, 90, 100. Ортадағы (үшінші) сан — 85. Орташа мән 86-ға тең, бірақ сұрақ медиананы сұрап тұр.","id":"mlit-4","subj":"mlit"},{"type":"single","topic":"Ықтималдық","q":"Қорапта 3 қызыл және 5 көк шар бар. Кездейсоқ алынған бір шардың көк болу ықтималдығы:","opts":["5/8","3/8","5/3","1/2"],"ans":0,"ex":"\\(P = \\dfrac{\\text{қолайлы жағдайлар}}{\\text{барлық жағдайлар}} = \\dfrac{5}{3+5} = \\dfrac{5}{8}\\).","id":"mlit-5","subj":"mlit"},{"type":"single","topic":"Геометрия тұрмыста","q":"Бөлменің өлшемдері 5 м × 4 м. Еденге ламинат төселеді, бір қаптама 2 м² жабады. Қанша қаптама керек?","opts":["10","9","20","8"],"ans":0,"ex":"Еден ауданы \\(5 \\cdot 4 = 20\\) м², қаптама саны \\(20 : 2 = 10\\).","id":"mlit-6","subj":"mlit"},{"type":"single","topic":"Функциялық тәуелділік","q":"Оқушы бір айда 380 минут сөйлесті. Ол қанша төлейді?","opts":["3700 тг","2500 тг","5700 тг","3200 тг"],"ans":0,"ex":"Артық минуттар саны: \\(380 - 300 = 80\\). Төлем: \\(2500 + 80 \\cdot 15 = 3700\\) тг.","ctx":"mlit-tariff","id":"mlit-7","subj":"mlit"},{"type":"single","topic":"Функциялық тәуелділік","q":"Неше минут сөйлескенде айлық төлем 4000 тг болады?","opts":["400 минут","100 минут","350 минут","450 минут"],"ans":0,"ex":"\\(2500 + 15x = 4000 \\Rightarrow x = 100\\) артық минут. Барлығы \\(300 + 100 = 400\\) минут.","ctx":"mlit-tariff","id":"mlit-8","subj":"mlit"},{"type":"single","topic":"Масштаб","q":"Картаның масштабы 1 : 50 000. Картадағы 6 см-ге сәйкес келетін нақты қашықтық:","opts":["3 км","30 км","300 м","0,3 км"],"ans":0,"ex":"\\(6 \\cdot 50\\,000 = 300\\,000\\) см \\(= 3000\\) м \\(= 3\\) км.","id":"mlit-9","subj":"mlit"},{"type":"single","topic":"Диаграммалар","q":"Сыныпта 40 оқушы бар: 40%-ы футболды, 35%-ы баскетболды, қалғаны волейболды таңдады. Волейболды неше оқушы таңдады?","opts":["10","14","16","25"],"ans":0,"ex":"Волейболдың үлесі: \\(100\\% - 40\\% - 35\\% = 25\\%\\). Оқушы саны: \\(40 \\cdot 0{,}25 = 10\\).","id":"mlit-10","subj":"mlit"},{"type":"single","topic":"Негізгі ой","q":"Мәтіннің негізгі тақырыбы:","opts":["Арал теңізінің тартылуы және оны құтқару жолындағы әрекет","Мақта өсіру технологиясы","Әмудария мен Сырдарияның пайда болуы","Қазақстандағы балық түрлері"],"ans":0,"ex":"Мәтіннің бірінші бөлігі теңіздің тартылу себебі мен салдары туралы, екінші бөлігі Көкарал бөгеті туралы. Екеуін біріктіретін тақырып — Аралдың тағдыры.","ctx":"read-aral","id":"read-1","subj":"read"},{"type":"single","topic":"Себеп-салдар","q":"Мәтін бойынша теңіз деңгейі төмендеуінің басты себебі:","opts":["Өзен суының егістікті суаруға жаппай алынуы","Жауын-шашынның күрт азаюы","Жер сілкінісі","Көкарал бөгетінің салынуы"],"ans":0,"ex":"Жауапты 3–4-сөйлемдер береді. Көкарал бөгеті — тұзақ нұсқа: ол кейін, Кіші Аралды сақтау үшін салынған.","ctx":"read-aral","id":"read-2","subj":"read"},{"type":"single","topic":"Нақты ақпарат","q":"Мәтін бойынша Көкарал бөгеті салынғаннан кейін не болды?","opts":["Кіші Аралдың деңгейі көтеріліп, балық қайта оралды","Үлкен Арал толық қалпына келді","Теңіз екі бөлікке бөлінді","Әмудария суы көбейді"],"ans":0,"ex":"Жауап 9-сөйлемде. Үлкен Арал туралы мәтінде мұндай ақпарат жоқ, ал екіге бөліну бөгетке дейін болған.","ctx":"read-aral","id":"read-3","subj":"read"},{"type":"single","topic":"Факт пен пікір","q":"Мәтіндегі қай сөйлем автордың жеке пікірін білдіреді?","opts":["10-сөйлем","1-сөйлем","5-сөйлем","8-сөйлем"],"ans":0,"ex":"«Менің ойымша» деген сөз — пікірдің белгісі. Қалған сөйлемдер тексеруге болатын фактілерді береді.","ctx":"read-aral","id":"read-4","subj":"read"},{"type":"single","topic":"Қорытынды жасау","q":"Мәтіннен қандай қорытынды жасауға болады?","opts":["Адамның шаруашылық әрекеті табиғи нысанның тағдырын түбегейлі өзгерте алады","Арал теңізі толық жойылды","Бөгеттер табиғатқа әрқашан зиян келтіреді","Арал теңізі әуелден екі бөліктен тұрған"],"ans":0,"ex":"Мәтінде суару теңізді тартқаны да, бөгет оның бір бөлігін құтқарғаны да айтылады. Екеуі де адам әрекетінің әсері. Қалған нұсқалар мәтінге қайшы келеді.","ctx":"read-aral","id":"read-5","subj":"read"},{"type":"single","topic":"Автордың мақсаты","q":"Мәтіннің негізгі мақсаты:","opts":["Қ. Сәтбаевтың ғылыми жолы мен басты жетістігін таныстыру","Мыс өндіру технологиясын түсіндіру","Томск қаласын сипаттау","Ғылым академиясының құрылымын баяндау"],"ans":0,"ex":"Мәтін ғалымның туған жылынан бастап, оқуы, ашқан жаңалығы және атағы туралы ретімен баяндайды. Бұл — өмірбаяндық, танымдық мәтін.","ctx":"read-satbayev","id":"read-6","subj":"read"},{"type":"single","topic":"Нақты ақпарат","q":"Мәтін бойынша Сәтбаевтың басты ғылыми еңбегі:","opts":["Жезқазған кен орнының қоры зор екенін дәлелдеуі","Томск институтын ашуы","Павлодар облысын құруы","Алғашқы мыс зауытын салуы"],"ans":0,"ex":"Жауап 4-сөйлемде. Қалған нұсқалар мәтінде айтылмайды.","ctx":"read-satbayev","id":"read-7","subj":"read"},{"type":"single","topic":"Сөз мағынасы","q":"Мәтіндегі «барлау жұмыстары» тіркесінің мағынасы:","opts":["Пайдалы қазбаларды іздеу және зерттеу","Әскери барлау","Жер жырту","Мұрағат құжаттарын оқу"],"ans":0,"ex":"Сөздің мағынасын контекстен анықтаймыз: әңгіме кен орнының қоры туралы болып тұр, сондықтан геологиялық барлау меңзеліп тұр.","ctx":"read-satbayev","id":"read-8","subj":"read"},{"type":"single","topic":"Оқиға реті","q":"Оқиғалардың дұрыс реті:","opts":["Томскіде оқу → Жезқазғанды зерттеу → Академия президенті болу","Жезқазғанды зерттеу → Томскіде оқу → Академия президенті болу","Академия президенті болу → Томскіде оқу → Жезқазғанды зерттеу","Томскіде оқу → Академия президенті болу → Жезқазғанды зерттеу"],"ans":0,"ex":"Мәтін хронологиялық ретпен жазылған: 2-сөйлем (оқу), 3–4-сөйлемдер (зерттеу), 5-сөйлем (1946 ж.).","ctx":"read-satbayev","id":"read-9","subj":"read"},{"type":"single","topic":"Мәтін құрылымы","q":"4-сөйлемдегі «алайда» сөзі нені білдіреді?","opts":["Көпшілік мамандардың пікірі мен Сәтбаевтың дәлелі арасындағы қарама-қайшылықты","Оқиғалардың уақыт ретін","Себеп пен салдарды","Санамалауды"],"ans":0,"ex":"«Алайда» — қарсылықты шылау. Ол алдыңғы ойға («қоры аз») қарама-қарсы ойды («ең ірі кен орны») енгізеді.","ctx":"read-satbayev","id":"read-10","subj":"read"},{"type":"single","topic":"Теңдеулер","q":"Теңдеуді шешіңіз: \\(2x - 7 = 3x + 5\\)","opts":["\\(-12\\)","\\(12\\)","\\(-2\\)","\\(2\\)"],"ans":0,"ex":"\\(2x - 3x = 5 + 7 \\Rightarrow -x = 12 \\Rightarrow x = -12\\).","id":"math-1","subj":"math"},{"type":"single","topic":"Теңдеулер","q":"\\(x^2 - 5x + 6 = 0\\) теңдеуі түбірлерінің қосындысы:","opts":["\\(5\\)","\\(-5\\)","\\(6\\)","\\(-6\\)"],"ans":0,"ex":"Виет теоремасы бойынша \\(x_1 + x_2 = -\\dfrac{b}{a} = 5\\). Тексеру: түбірлері 2 және 3.","id":"math-2","subj":"math"},{"type":"single","topic":"Дәрежелер мен логарифмдер","q":"Есептеңіз: \\(2^{10} \\cdot 2^{-7}\\)","opts":["\\(8\\)","\\(2^{-70}\\)","\\(4\\)","\\(16\\)"],"ans":0,"ex":"Негіздері бірдей дәрежелерді көбейткенде көрсеткіштер қосылады: \\(2^{10 + (-7)} = 2^3 = 8\\).","id":"math-3","subj":"math"},{"type":"single","topic":"Дәрежелер мен логарифмдер","q":"Есептеңіз: \\(\\log_2 32 - \\log_3 9\\)","opts":["\\(3\\)","\\(7\\)","\\(2\\)","\\(5\\)"],"ans":0,"ex":"\\(\\log_2 32 = 5\\), себебі \\(2^5 = 32\\); \\(\\log_3 9 = 2\\). Айырмасы \\(5 - 2 = 3\\).","id":"math-4","subj":"math"},{"type":"single","topic":"Тригонометрия","q":"Есептеңіз: \\(\\sin^2 30^\\circ + \\cos^2 60^\\circ\\)","opts":["\\(\\tfrac12\\)","\\(1\\)","\\(\\tfrac34\\)","\\(0\\)"],"ans":0,"ex":"\\(\\sin 30^\\circ = \\cos 60^\\circ = \\tfrac12\\), сондықтан \\(\\tfrac14 + \\tfrac14 = \\tfrac12\\). Абай болыңыз: бұл \\(\\sin^2\\alpha + \\cos^2\\alpha = 1\\) тепе-теңдігі емес, себебі бұрыштар әртүрлі.","id":"math-5","subj":"math"},{"type":"single","topic":"Прогрессиялар","q":"Арифметикалық прогрессияда \\(a_1 = 3\\), \\(d = 4\\). \\(a_{10}\\) табыңыз.","opts":["\\(39\\)","\\(43\\)","\\(40\\)","\\(35\\)"],"ans":0,"ex":"\\(a_n = a_1 + (n-1)d = 3 + 9 \\cdot 4 = 39\\).","id":"math-6","subj":"math"},{"type":"single","topic":"Туынды және интеграл","q":"\\(f(x) = x^3 - 3x\\) болса, \\(f'(2)\\) мәні:","opts":["\\(9\\)","\\(2\\)","\\(12\\)","\\(6\\)"],"ans":0,"ex":"\\(f'(x) = 3x^2 - 3\\), \\(f'(2) = 12 - 3 = 9\\).","id":"math-7","subj":"math"},{"type":"single","topic":"Туынды және интеграл","q":"Есептеңіз: \\(\\displaystyle\\int_0^2 3x^2\\,dx\\)","opts":["\\(8\\)","\\(12\\)","\\(6\\)","\\(4\\)"],"ans":0,"ex":"Алғашқы функция \\(x^3\\): \\(\\;2^3 - 0^3 = 8\\).","id":"math-8","subj":"math"},{"type":"single","topic":"Планиметрия","q":"Тікбұрышты үшбұрыштың катеттері 6 және 8. Гипотенузасы:","opts":["\\(10\\)","\\(14\\)","\\(12\\)","\\(\\sqrt{28}\\)"],"ans":0,"ex":"Пифагор теоремасы: \\(c = \\sqrt{6^2 + 8^2} = \\sqrt{100} = 10\\).","id":"math-9","subj":"math"},{"type":"single","topic":"Планиметрия","q":"Радиусы 5 см шеңбермен шектелген дөңгелектің ауданы:","opts":["\\(25\\pi\\) см²","\\(10\\pi\\) см²","\\(5\\pi\\) см²","\\(50\\pi\\) см²"],"ans":0,"ex":"\\(S = \\pi r^2 = 25\\pi\\). Ал \\(10\\pi\\) — шеңбер ұзындығы (\\(2\\pi r\\)).","id":"math-10","subj":"math"},{"type":"single","topic":"Теңсіздіктер","q":"\\(x^2 - 9 \u003c 0\\) теңсіздігінің шешімі:","opts":["\\((-3;\\,3)\\)","\\((-\\infty;\\,-3)\\cup(3;\\,+\\infty)\\)","\\((-\\infty;\\,3)\\)","\\((-9;\\,9)\\)"],"ans":0,"ex":"\\((x-3)(x+3) \u003c 0\\). Параболаның тармақтары жоғары қарайды, сондықтан ол түбірлер арасында теріс мән қабылдайды.","id":"math-11","subj":"math"},{"type":"single","topic":"Функциялар","q":"\\(y = \\sqrt{x - 2}\\) функциясының анықталу облысы:","opts":["\\([2;\\,+\\infty)\\)","\\((2;\\,+\\infty)\\)","\\((-\\infty;\\,2]\\)","\\([0;\\,+\\infty)\\)"],"ans":0,"ex":"Түбір астындағы өрнек теріс болмауы керек: \\(x - 2 \\ge 0\\), яғни \\(x \\ge 2\\). Нөлге тең болуға рұқсат, сондықтан жақша квадрат.","id":"math-12","subj":"math"},{"type":"single","topic":"Стереометрия","q":"Бассейннің көлемі:","opts":["\\(500\\) м³","\\(250\\) м³","\\(70\\) м³","\\(1000\\) м³"],"ans":0,"ex":"\\(V = abc = 25 \\cdot 10 \\cdot 2 = 500\\) м³.","ctx":"math-pool","id":"math-13","subj":"math"},{"type":"single","topic":"Стереометрия","q":"Бассейнді 80%-ға толтыру үшін қанша уақыт керек?","opts":["8 сағ","10 сағ","6 сағ","4 сағ"],"ans":0,"ex":"\\(500 \\cdot 0{,}8 = 400\\) м³, \\(\\;400 : 50 = 8\\) сағ.","ctx":"math-pool","id":"math-14","subj":"math"},{"type":"match","topic":"Туынды және интеграл","q":"Функцияны оның туындысымен сәйкестендіріңіз.","left":["\\(y = x^2\\)","\\(y = \\sin x\\)"],"right":["\\(2x\\)","\\(\\cos x\\)","\\(-\\cos x\\)","\\(x\\)"],"ans":[0,1],"ex":"\\((x^n)' = n x^{n-1}\\), \\((\\sin x)' = \\cos x\\). Ал \\(-\\cos x\\) — \\(\\sin x\\)-тің алғашқы функциясы, туындысы емес.","id":"math-15","subj":"math"},{"type":"match","topic":"Планиметрия","q":"Шаманы оның формуласымен сәйкестендіріңіз.","left":["Қабырғасы \\(a\\) квадраттың ауданы","Радиусы \\(r\\) шеңбердің ұзындығы"],"right":["\\(a^2\\)","\\(2\\pi r\\)","\\(\\pi r^2\\)","\\(4a\\)"],"ans":[0,1],"ex":"\\(4a\\) — квадраттың периметрі, \\(\\pi r^2\\) — дөңгелектің ауданы. Шатастыруға жиі ұсынылатын нұсқалар осылар.","id":"math-16","subj":"math"},{"type":"match","topic":"Дәрежелер мен логарифмдер","q":"Теңдеуді оның түбірімен сәйкестендіріңіз.","left":["\\(3^x = 81\\)","\\(\\log_5 x = 2\\)"],"right":["\\(4\\)","\\(25\\)","\\(10\\)","\\(3\\)"],"ans":[0,1],"ex":"\\(81 = 3^4 \\Rightarrow x = 4\\); \\(\\;x = 5^2 = 25\\).","id":"math-17","subj":"math"},{"type":"multi","topic":"Сандар","q":"Жай сандарды таңдаңыз.","opts":["2","9","13","21","29","1"],"ans":[0,2,4],"ex":"Жай санның тек екі бөлгіші болады: 1 және санның өзі. 9 = 3·3, 21 = 3·7. Ал 1 жай сан да, құрама сан да емес.","id":"math-18","subj":"math"},{"type":"multi","topic":"Функциялар","q":"Тақ функцияларды таңдаңыз.","opts":["\\(y = x^3\\)","\\(y = x^2\\)","\\(y = \\sin x\\)","\\(y = \\cos x\\)","\\(y = |x|\\)","\\(y = x^2 + 1\\)"],"ans":[0,2],"ex":"Тақ функция үшін \\(f(-x) = -f(x)\\) орындалады: \\((-x)^3 = -x^3\\) және \\(\\sin(-x) = -\\sin x\\). Қалған функциялар жұп.","id":"math-19","subj":"math"},{"type":"multi","topic":"Планиметрия","q":"Кез келген параллелограммға тән қасиеттерді таңдаңыз.","opts":["Қарама-қарсы қабырғалары тең","Диагональдары қиылысу нүктесінде қақ бөлінеді","Диагональдары тең","Барлық бұрыштары тік","Қарама-қарсы бұрыштары тең","Диагональдары перпендикуляр"],"ans":[0,1,4],"ex":"Диагональдарының теңдігі — тіктөртбұрышқа, перпендикулярлығы — ромбқа тән. Бұл қасиеттер кез келген параллелограммда орындалмайды.","id":"math-20","subj":"math"},{"type":"single","topic":"Кинематика","q":"Дене тыныштық күйден 2 м/с² үдеумен қозғалды. Алғашқы 5 с ішінде жүрген жолы:","opts":["25 м","10 м","50 м","20 м"],"ans":0,"ex":"\\(v_0 = 0\\) болғандықтан \\(s = \\dfrac{at^2}{2} = \\dfrac{2 \\cdot 25}{2} = 25\\) м. Жиі кездесетін қате — \\(s = at\\) деп алу.","id":"phys-1","subj":"phys"},{"type":"single","topic":"Кинематика","q":"Еркін түскен дененің 3 с-тан кейінгі жылдамдығы (g = 10 м/с², v₀ = 0):","opts":["30 м/с","45 м/с","15 м/с","3,3 м/с"],"ans":0,"ex":"\\(v = gt = 10 \\cdot 3 = 30\\) м/с. Ал 45 м — сол уақытта жүрген жол: \\(h = gt^2/2\\).","id":"phys-2","subj":"phys"},{"type":"single","topic":"Динамика","q":"Массасы 2 кг денеге 10 Н күш әсер етеді (үйкеліс ескерілмейді). Дененің үдеуі:","opts":["5 м/с²","20 м/с²","0,2 м/с²","12 м/с²"],"ans":0,"ex":"Ньютонның II заңы: \\(a = \\dfrac{F}{m} = \\dfrac{10}{2} = 5\\) м/с².","id":"phys-3","subj":"phys"},{"type":"single","topic":"Динамика","q":"Қатаңдығы 200 Н/м серіппе 5 см-ге созылды. Серпімділік күші:","opts":["10 Н","1000 Н","40 Н","4 Н"],"ans":0,"ex":"Гук заңы: \\(F = kx = 200 \\cdot 0{,}05 = 10\\) Н. Сантиметрді метрге аударуды ұмытпаңыз.","id":"phys-4","subj":"phys"},{"type":"single","topic":"Сақталу заңдары","q":"Массасы 0,5 кг доп 4 м/с жылдамдықпен ұшып келеді. Оның кинетикалық энергиясы:","opts":["4 Дж","2 Дж","8 Дж","1 Дж"],"ans":0,"ex":"\\(E_k = \\dfrac{mv^2}{2} = \\dfrac{0{,}5 \\cdot 16}{2} = 4\\) Дж. Импульс (\\(mv = 2\\)) мен энергияны шатастырмаңыз.","id":"phys-5","subj":"phys"},{"type":"single","topic":"Сақталу заңдары","q":"20 м биіктіктен еркін түскен дененің жерге жеткендегі жылдамдығы (g = 10 м/с², ауа кедергісі жоқ):","opts":["20 м/с","200 м/с","14 м/с","40 м/с"],"ans":0,"ex":"Энергияның сақталу заңы: \\(mgh = \\dfrac{mv^2}{2} \\Rightarrow v = \\sqrt{2gh} = \\sqrt{400} = 20\\) м/с. Масса қысқарады, сондықтан жауап массаға тәуелсіз.","id":"phys-6","subj":"phys"},{"type":"single","topic":"Молекулалық физика","q":"Идеал газдың температурасы тұрақты кезде қысымы 2 есе артты. Газдың көлемі:","opts":["2 есе кемиді","2 есе артады","өзгермейді","4 есе кемиді"],"ans":0,"ex":"Изотермалық процесс (Бойль–Мариотт заңы): \\(pV = \\text{const}\\). Қысым 2 есе артса, көлем 2 есе кемиді.","id":"phys-7","subj":"phys"},{"type":"single","topic":"Термодинамика","q":"Газға 500 Дж жылу мөлшері берілді, газ 200 Дж жұмыс атқарды. Газдың ішкі энергиясының өзгерісі:","opts":["300 Дж-ға артты","700 Дж-ға артты","300 Дж-ға кеміді","200 Дж-ға артты"],"ans":0,"ex":"Термодинамиканың I заңы: \\(Q = \\Delta U + A' \\Rightarrow \\Delta U = 500 - 200 = 300\\) Дж.","id":"phys-8","subj":"phys"},{"type":"single","topic":"Электростатика","q":"Екі нүктелік зарядтың арақашықтығын 2 есе арттырса, олардың өзара әсерлесу күші:","opts":["4 есе кемиді","2 есе кемиді","2 есе артады","өзгермейді"],"ans":0,"ex":"Кулон заңы: \\(F = k\\dfrac{|q_1 q_2|}{r^2}\\). Күш \\(r^2\\)-қа кері пропорционал: \\(2^2 = 4\\).","id":"phys-9","subj":"phys"},{"type":"single","topic":"Тұрақты ток","q":"Кедергісі 10 Ом өткізгіш арқылы 2 А ток өтеді. Өткізгіште бөлінетін қуат:","opts":["40 Вт","20 Вт","5 Вт","200 Вт"],"ans":0,"ex":"\\(P = I^2 R = 4 \\cdot 10 = 40\\) Вт. Ал 20 — кернеудің мәні (\\(U = IR = 20\\) В).","id":"phys-10","subj":"phys"},{"type":"single","topic":"Тұрақты ток","q":"Кедергілері 4 Ом және 12 Ом екі резистор параллель жалғанған. Жалпы кедергі:","opts":["3 Ом","16 Ом","8 Ом","48 Ом"],"ans":0,"ex":"\\(R = \\dfrac{R_1 R_2}{R_1 + R_2} = \\dfrac{48}{16} = 3\\) Ом. Параллель жалғағанда жалпы кедергі ең кіші кедергіден де кіші болады. Бұл жауапты тез тексеруге көмектеседі.","id":"phys-11","subj":"phys"},{"type":"single","topic":"Магнит өрісі","q":"Индукциясы 0,2 Тл біртекті магнит өрісінде ұзындығы 0,5 м өткізгіш өріс сызықтарына перпендикуляр орналасқан. Өткізгіштегі ток 4 А. Ампер күші:","opts":["0,4 Н","4 Н","1,6 Н","0,1 Н"],"ans":0,"ex":"\\(F_A = BIl\\sin\\alpha = 0{,}2 \\cdot 4 \\cdot 0{,}5 \\cdot 1 = 0{,}4\\) Н.","id":"phys-12","subj":"phys"},{"type":"single","topic":"Тербелістер мен толқындар","q":"Математикалық маятниктің ұзындығын 4 есе арттырса, тербеліс периоды:","opts":["2 есе артады","4 есе артады","16 есе артады","2 есе кемиді"],"ans":0,"ex":"\\(T = 2\\pi\\sqrt{\\dfrac{l}{g}}\\). Период \\(\\sqrt{l}\\)-ге пропорционал: \\(\\sqrt{4} = 2\\).","id":"phys-13","subj":"phys"},{"type":"single","topic":"Оптика","q":"Жинағыш линзаның фокус аралығы 25 см. Оның оптикалық күші:","opts":["4 дптр","0,04 дптр","25 дптр","−4 дптр"],"ans":0,"ex":"\\(D = \\dfrac{1}{F} = \\dfrac{1}{0{,}25\\text{ м}} = 4\\) дптр. Жинағыш линзаның оптикалық күші оң болады.","id":"phys-14","subj":"phys"},{"type":"single","topic":"Кванттық физика","q":"Металдан электронның шығу жұмысы 2 эВ. Металға энергиясы 5 эВ фотон түседі. Фотоэлектронның максимал кинетикалық энергиясы:","opts":["3 эВ","7 эВ","2,5 эВ","10 эВ"],"ans":0,"ex":"Эйнштейн теңдеуі: \\(h\\nu = A + E_{k\\max} \\Rightarrow E_{k\\max} = 5 - 2 = 3\\) эВ.","id":"phys-15","subj":"phys"},{"type":"single","topic":"Атом ядросы","q":"Изотоптың жартылай ыдырау периоды 10 тәулік. 30 тәуліктен кейін ыдырамай қалған ядролардың үлесі:","opts":["1/8","1/3","1/6","1/4"],"ans":0,"ex":"\\(N = N_0 \\cdot 2^{-t/T} = N_0 \\cdot 2^{-3} = \\dfrac{N_0}{8}\\). Үш жартылай ыдырау периоды өтті.","id":"phys-16","subj":"phys"},{"type":"single","topic":"Кинематика","q":"0–10 с аралығындағы автомобиль үдеуінің модулі:","opts":["2 м/с²","20 м/с²","0,5 м/с²","200 м/с²"],"ans":0,"ex":"\\(a = \\dfrac{\\Delta v}{\\Delta t} = \\dfrac{20 - 0}{10} = 2\\) м/с².","ctx":"phys-car","id":"phys-17","subj":"phys"},{"type":"single","topic":"Кинематика","q":"40 с ішінде автомобиль жүрген толық жол:","opts":["600 м","800 м","400 м","500 м"],"ans":0,"ex":"Жол \\(v(t)\\) графигінің астындағы ауданға тең: \\(\\tfrac12\\cdot10\\cdot20 + 20\\cdot20 + \\tfrac12\\cdot10\\cdot20 = 100 + 400 + 100 = 600\\) м.","ctx":"phys-car","id":"phys-18","subj":"phys"},{"type":"single","topic":"Динамика","q":"Тежелу кезінде автомобильге әсер еткен тежеуші күштің модулі:","opts":["2400 Н","1200 Н","24 000 Н","600 Н"],"ans":0,"ex":"\\(a = 20/10 = 2\\) м/с², \\(F = ma = 1200 \\cdot 2 = 2400\\) Н.","ctx":"phys-car","id":"phys-19","subj":"phys"},{"type":"match","topic":"Физикалық шамалар","q":"Физикалық шаманы оның ХБЖ-дағы өлшем бірлігімен сәйкестендіріңіз.","left":["Күш","Қуат"],"right":["Ньютон","Ватт","Джоуль","Паскаль"],"ans":[0,1],"ex":"Джоуль — жұмыс пен энергияның, Паскаль — қысымның бірлігі. \\(1\\text{ Вт} = 1\\text{ Дж/с}\\).","id":"phys-20","subj":"phys"},{"type":"match","topic":"Тұрақты ток","q":"Заңды оның формуласымен сәйкестендіріңіз.","left":["Тізбек бөлігі үшін Ом заңы","Джоуль–Ленц заңы"],"right":["\\(I = \\dfrac{U}{R}\\)","\\(Q = I^2 R t\\)","\\(F = k\\dfrac{q_1 q_2}{r^2}\\)","\\(P = UI\\)"],"ans":[0,1],"ex":"\\(P = UI\\) — қуаттың формуласы, ал Джоуль–Ленц заңы бөлінетін жылу мөлшерін береді. Кулон заңы электростатикаға жатады.","id":"phys-21","subj":"phys"},{"type":"match","topic":"Физика тарихы","q":"Ашылған жаңалықты ғалыммен сәйкестендіріңіз.","left":["Электромагниттік индукция құбылысы","Бүкіләлемдік тартылыс заңы"],"right":["М. Фарадей","И. Ньютон","Х. Эрстед","Ш. Кулон"],"ans":[0,1],"ex":"Эрстед токтың магнит өрісін ашты (1820), Фарадей керісінше, магнит өрісі арқылы токты алды (1831).","id":"phys-22","subj":"phys"},{"type":"multi","topic":"Сақталу заңдары","q":"Тұйық жүйедегі екі шардың абсолют серпімді соқтығысуы кезінде сақталатын шамаларды таңдаңыз.","opts":["Жүйенің толық импульсі","Жүйенің толық кинетикалық энергиясы","Әр шардың жылдамдығы","Әр шардың импульсі","Әр шардың кинетикалық энергиясы","Шарлардың үдеуі"],"ans":[0,1],"ex":"Сақталу заңдары жеке денеге емес, бүкіл тұйық жүйеге қолданылады. Шарлар өзара импульс пен энергия алмасады, бірақ жүйенің толық импульсі мен энергиясы өзгермейді.","id":"phys-23","subj":"phys"},{"type":"multi","topic":"Тербелістер мен толқындар","q":"Көлденең толқындарды таңдаңыз.","opts":["Жарық толқыны","Радиотолқын","Созылған ішектегі толқын","Ауадағы дыбыс толқыны","Судағы дыбыс толқыны","Газдағы ультрадыбыс"],"ans":[0,1,2],"ex":"Электромагниттік толқындар әрқашан көлденең болады. Газ бен сұйық ішіндегі дыбыс — бойлық толқын, себебі оларда ығысу деформациясы болмайды.","id":"phys-24","subj":"phys"},{"type":"multi","topic":"Тұрақты ток","q":"Металл өткізгіштің кедергісі тәуелді болатын шамаларды таңдаңыз.","opts":["Өткізгіштің ұзындығы","Көлденең қимасының ауданы","Өткізгіштің материалы","Өткізгіштегі кернеу","Өткізгіштегі ток күші","Өткізгіштің түсі"],"ans":[0,1,2],"ex":"\\(R = \\rho\\dfrac{l}{S}\\). Кернеу мен ток күші кедергіні анықтамайды. \\(R = U/I\\) — кедергіні өлшеу тәсілі ғана, тұрақты температурада олардың қатынасы өзгермейді.","id":"phys-25","subj":"phys"},{"type":"multi","topic":"Оптика","q":"Жарықтың толқындық қасиетін дәлелдейтін құбылыстарды таңдаңыз.","opts":["Интерференция","Дифракция","Поляризация","Фотоэффект","Комптон эффектісі","Жарықтың фотохимиялық әсері"],"ans":[0,1,2],"ex":"Фотоэффект, Комптон эффектісі және фотохимиялық реакциялар жарықтың кванттық (корпускулалық) табиғатын көрсетеді. Поляризация оның үстіне жарық толқынының көлденең екенін дәлелдейді.","id":"phys-26","subj":"phys"},{"type":"single","topic":"Атом құрылысы","q":"Хлор атомының (Z = 17) сыртқы электрон қабатындағы электрон саны:","opts":["7","17","5","8"],"ans":0,"ex":"Электрондардың қабаттар бойынша таралуы: 2, 8, 7. Негізгі топшадағы элементтің сыртқы электрон саны топ нөміріне тең (VII топ).","id":"chem-1","subj":"chem"},{"type":"single","topic":"Периодтық заң","q":"Берілген металдардың ішіндегі ең активтісі:","opts":["K","Na","Li","Mg"],"ans":0,"ex":"Топта жоғарыдан төмен қарай металдық қасиет күшейеді (Li → Na → K), периодта солдан оңға қарай әлсірейді (Na → Mg).","id":"chem-2","subj":"chem"},{"type":"single","topic":"Химиялық байланыс","q":"\\(\\mathrm{NaCl}\\) қосылысындағы химиялық байланыс түрі:","opts":["Иондық","Ковалентті полюссіз","Металдық","Сутектік"],"ans":0,"ex":"Типтік металл мен типтік бейметалл арасында электртерістілік айырмасы үлкен, сондықтан иондық байланыс түзіледі.","id":"chem-3","subj":"chem"},{"type":"single","topic":"Зат мөлшері","q":"2 моль судың (\\(\\mathrm{H_2O}\\)) массасы:","opts":["36 г","18 г","20 г","9 г"],"ans":0,"ex":"\\(M(\\mathrm{H_2O}) = 2 + 16 = 18\\) г/моль; \\(m = nM = 2 \\cdot 18 = 36\\) г.","id":"chem-4","subj":"chem"},{"type":"single","topic":"Зат мөлшері","q":"Қалыпты жағдайда 44,8 л көмірқышқыл газының (\\(\\mathrm{CO_2}\\)) зат мөлшері:","opts":["2 моль","1 моль","44 моль","0,5 моль"],"ans":0,"ex":"\\(n = \\dfrac{V}{V_m} = \\dfrac{44{,}8}{22{,}4} = 2\\) моль. Қ.ж.-да кез келген газдың молярлық көлемі 22,4 л/моль.","id":"chem-5","subj":"chem"},{"type":"single","topic":"Реакция түрлері","q":"\\(\\mathrm{Zn + 2HCl \\to ZnCl_2 + H_2\\uparrow}\\) реакциясының түрі:","opts":["Орынбасу","Қосылу","Айырылу","Алмасу"],"ans":0,"ex":"Жай зат (Zn) күрделі заттағы атомның (H) орнын басады. Бұл — орынбасу реакциясы.","id":"chem-6","subj":"chem"},{"type":"single","topic":"Ерітінділер","q":"200 г ерітіндіде 20 г тұз бар. Тұздың массалық үлесі:","opts":["10%","20%","11,1%","5%"],"ans":0,"ex":"\\(\\omega = \\dfrac{m(\\text{зат})}{m(\\text{ерітінді})} \\cdot 100\\% = \\dfrac{20}{200} \\cdot 100\\% = 10\\%\\). 11,1% нұсқасы — тұзды судың массасына бөлгенде шығатын қате жауап.","id":"chem-7","subj":"chem"},{"type":"single","topic":"Ерітінділер","q":"Ерітіндінің pH = 3 болса, ортасы:","opts":["Қышқылдық","Сілтілік","Бейтарап","Әлсіз сілтілік"],"ans":0,"ex":"pH \u003c 7 — қышқылдық орта, pH = 7 — бейтарап, pH > 7 — сілтілік орта.","id":"chem-8","subj":"chem"},{"type":"single","topic":"Тотығу-тотықсыздану","q":"\\(\\mathrm{KMnO_4}\\) құрамындағы марганецтің тотығу дәрежесі:","opts":["+7","+4","+6","+2"],"ans":0,"ex":"\\(+1 + x + 4\\cdot(-2) = 0 \\Rightarrow x = +7\\).","id":"chem-9","subj":"chem"},{"type":"single","topic":"Органикалық химия","q":"Алкандардың жалпы формуласы:","opts":["\\(\\mathrm{C_nH_{2n+2}}\\)","\\(\\mathrm{C_nH_{2n}}\\)","\\(\\mathrm{C_nH_{2n-2}}\\)","\\(\\mathrm{C_nH_{2n-6}}\\)"],"ans":0,"ex":"Алкандар — қаныққан көмірсутектер. \\(\\mathrm{C_nH_{2n}}\\) — алкендер, \\(\\mathrm{C_nH_{2n-2}}\\) — алкиндер, \\(\\mathrm{C_nH_{2n-6}}\\) — арендер.","id":"chem-10","subj":"chem"},{"type":"single","topic":"Органикалық химия","q":"Этанолдың формуласы:","opts":["\\(\\mathrm{C_2H_5OH}\\)","\\(\\mathrm{CH_3OH}\\)","\\(\\mathrm{CH_3COOH}\\)","\\(\\mathrm{C_2H_6}\\)"],"ans":0,"ex":"\\(\\mathrm{CH_3OH}\\) — метанол, \\(\\mathrm{CH_3COOH}\\) — сірке қышқылы, \\(\\mathrm{C_2H_6}\\) — этан.","id":"chem-11","subj":"chem"},{"type":"single","topic":"Есептер","q":"Түзілген \\(\\mathrm{CO_2}\\)-нің зат мөлшері:","opts":["0,5 моль","1 моль","2 моль","0,25 моль"],"ans":0,"ex":"\\(n(\\mathrm{CaCO_3}) = 50/100 = 0{,}5\\) моль. Теңдеу бойынша коэффициенттер 1:1, сондықтан \\(n(\\mathrm{CO_2}) = 0{,}5\\) моль.","ctx":"chem-caco3","id":"chem-12","subj":"chem"},{"type":"single","topic":"Есептер","q":"Түзілген \\(\\mathrm{CaO}\\)-ның массасы:","opts":["28 г","56 г","22 г","50 г"],"ans":0,"ex":"\\(m(\\mathrm{CaO}) = 0{,}5 \\cdot 56 = 28\\) г. Тексеру (массаның сақталу заңы): \\(28 + 22 = 50\\) г.","ctx":"chem-caco3","id":"chem-13","subj":"chem"},{"type":"match","topic":"Бейорганикалық қосылыстар","q":"Затты оның класымен сәйкестендіріңіз.","left":["\\(\\mathrm{H_2SO_4}\\)","\\(\\mathrm{NaOH}\\)"],"right":["Қышқыл","Негіз","Тұз","Оксид"],"ans":[0,1],"ex":"Қышқылдың құрамында сутек атомдары мен қышқыл қалдығы болады. Негіздің құрамында металл мен гидроксотоп (OH) болады.","id":"chem-14","subj":"chem"},{"type":"match","topic":"Органикалық химия","q":"Затты оның молекулалық формуласымен сәйкестендіріңіз.","left":["Метан","Этилен"],"right":["\\(\\mathrm{CH_4}\\)","\\(\\mathrm{C_2H_4}\\)","\\(\\mathrm{C_2H_2}\\)","\\(\\mathrm{C_6H_6}\\)"],"ans":[0,1],"ex":"\\(\\mathrm{C_2H_2}\\) — ацетилен, \\(\\mathrm{C_6H_6}\\) — бензол.","id":"chem-15","subj":"chem"},{"type":"multi","topic":"Металдар","q":"Сұйытылған тұз қышқылымен әрекеттесіп, сутек бөлетін металдарды таңдаңыз.","opts":["Zn","Fe","Mg","Cu","Ag","Au"],"ans":[0,1,2],"ex":"Металдардың кернеу қатарында сутекке дейін тұрған металдар ғана қышқылдардан сутекті ығыстырады. Cu, Ag және Au сутектен кейін тұр.","id":"chem-16","subj":"chem"},{"type":"multi","topic":"Бейорганикалық қосылыстар","q":"Қышқылдық оксидтерді таңдаңыз.","opts":["\\(\\mathrm{CO_2}\\)","\\(\\mathrm{SO_3}\\)","\\(\\mathrm{P_2O_5}\\)","\\(\\mathrm{Na_2O}\\)","\\(\\mathrm{CaO}\\)","\\(\\mathrm{MgO}\\)"],"ans":[0,1,2],"ex":"Бейметалдардың оксидтері әдетте қышқылдық болады, ал типтік металдардың оксидтері негіздік болады.","id":"chem-17","subj":"chem"},{"type":"multi","topic":"Органикалық химия","q":"Қанықпаған көмірсутектерді таңдаңыз.","opts":["Этилен","Ацетилен","Пропен","Метан","Этан","Бутан"],"ans":[0,1,2],"ex":"Қанықпаған көмірсутектердің молекуласында қос немесе үш байланыс болады. Метан, этан және бутан — алкандар.","id":"chem-18","subj":"chem"},{"type":"single","topic":"Жасуша","q":"Жасушаның «энергетикалық станциясы» деп аталатын органоид:","opts":["Митохондрия","Рибосома","Гольджи аппараты","Лизосома"],"ans":0,"ex":"Митохондрияда жасушалық тыныс алу жүреді және АТФ синтезделеді.","id":"bio-1","subj":"bio"},{"type":"single","topic":"Жасуша","q":"Фотосинтез жүретін органоид:","opts":["Хлоропласт","Митохондрия","Ядро","Вакуоль"],"ans":0,"ex":"Хлоропласттың құрамында хлорофилл пигменті бар. Ол жарық энергиясын жұтып, органикалық зат түзуге жұмсайды.","id":"bio-2","subj":"bio"},{"type":"single","topic":"Генетика","q":"Aa × aa будандастыруынан алынған ұрпақтың фенотип бойынша ажырауы:","opts":["1 : 1","3 : 1","1 : 2 : 1","9 : 3 : 3 : 1"],"ans":0,"ex":"Бұл — талдаушы будандастыру. Гаметалар: A, a және a. Ұрпақтың жартысы Aa, жартысы aa болады, яғни 1 : 1.","id":"bio-3","subj":"bio"},{"type":"single","topic":"Генетика","q":"Адамның соматикалық жасушасындағы хромосома саны:","opts":["46","23","44","48"],"ans":0,"ex":"Соматикалық жасушада хромосомалардың диплоидты жиынтығы болады (2n = 46). Жыныс жасушасында гаплоидты жиынтық (n = 23).","id":"bio-4","subj":"bio"},{"type":"single","topic":"Молекулалық биология","q":"ДНҚ молекуласында аденинге (А) комплементар нуклеотид:","opts":["Тимин","Гуанин","Цитозин","Урацил"],"ans":0,"ex":"ДНҚ-да А = Т (екі сутектік байланыс), Г ≡ Ц (үш сутектік байланыс). Урацил тек РНҚ-да болады.","id":"bio-5","subj":"bio"},{"type":"single","topic":"Жасушаның бөлінуі","q":"Жыныс жасушалары (гаметалар) түзілетін бөліну:","opts":["Мейоз","Митоз","Амитоз","Бүршіктену"],"ans":0,"ex":"Мейоз нәтижесінде хромосома жиынтығы екі есе азаяды (2n → n). Ұрықтанған кезде диплоидты жиынтық қайта қалпына келеді.","id":"bio-6","subj":"bio"},{"type":"single","topic":"Адам анатомиясы","q":"Қанда оттекті тасымалдайтын жасушалар:","opts":["Эритроциттер","Лейкоциттер","Тромбоциттер","Лимфоциттер"],"ans":0,"ex":"Эритроциттердің құрамындағы гемоглобин оттекпен байланысады. Лейкоциттер организмді қорғайды, тромбоциттер қанның ұюына қатысады.","id":"bio-7","subj":"bio"},{"type":"single","topic":"Адам анатомиясы","q":"Инсулин гормонын бөлетін без:","opts":["Ұйқы безі","Қалқанша без","Бүйрекүсті безі","Гипофиз"],"ans":0,"ex":"Ұйқы безінің Лангерганс аралшықтары инсулин бөледі. Инсулин жетіспесе, қант диабеті дамиды.","id":"bio-8","subj":"bio"},{"type":"single","topic":"Экология","q":"«Шөп → қоян → түлкі» қоректік тізбегіндегі қоянның рөлі:","opts":["Бірінші реттік консумент","Продуцент","Екінші реттік консумент","Редуцент"],"ans":0,"ex":"Шөп — продуцент, шөпқоректі қоян — бірінші реттік консумент, түлкі — екінші реттік консумент.","id":"bio-9","subj":"bio"},{"type":"single","topic":"Эволюция","q":"Табиғи сұрыпталу теориясының авторы:","opts":["Ч. Дарвин","Г. Мендель","Ж.-Б. Ламарк","Т. Морган"],"ans":0,"ex":"Мендель — тұқымқуалаушылық заңдарының, Морган — хромосомалық теорияның авторы. Ламарк «жаттығу» идеясына негізделген эволюциялық теория ұсынды.","id":"bio-10","subj":"bio"},{"type":"single","topic":"Ботаника","q":"Өсімдіктің жапырақ арқылы суды буландыруы:","opts":["Транспирация","Фотосинтез","Гуттация","Тыныс алу"],"ans":0,"ex":"Транспирация лептесіктер арқылы жүреді және тамырдан жапыраққа қарай су ағынын қамтамасыз етеді. Гуттация — суды тамшы түрінде бөлу.","id":"bio-11","subj":"bio"},{"type":"single","topic":"Молекулалық биология","q":"Транскрипция нәтижесінде түзілетін иРНҚ тізбегі:","opts":["АУГ – ЦЦУ – ААА","АТГ – ЦЦТ – ААА","ТАЦ – ГГА – ТТТ","УАЦ – ГГА – УУУ"],"ans":0,"ex":"Комплементарлық ереже: Т→А, А→У, Ц→Г, Г→Ц. АТГ нұсқасы — ДНҚ-ның екінші тізбегі, онда У-дың орнына Т тұр.","ctx":"bio-dna","id":"bio-12","subj":"bio"},{"type":"single","topic":"Молекулалық биология","q":"ДНҚ-ның осы бөлігі неше амин қышқылын кодтайды?","opts":["3","9","1","6"],"ans":0,"ex":"Тізбекте 9 нуклеотид бар. Бір амин қышқылын 3 нуклеотид (триплет) кодтайды: 9 : 3 = 3.","ctx":"bio-dna","id":"bio-13","subj":"bio"},{"type":"match","topic":"Жасуша","q":"Органоидты оның қызметімен сәйкестендіріңіз.","left":["Рибосома","Лизосома"],"right":["Ақуыз синтезі","Жасушаішілік ас қорыту","Фотосинтез","Жасуша шырынын сақтау"],"ans":[0,1],"ex":"Лизосомада ыдыратушы ферменттер болады. Фотосинтез хлоропластта жүреді, жасуша шырыны вакуольде сақталады.","id":"bio-14","subj":"bio"},{"type":"match","topic":"Адам анатомиясы","q":"Витамин жетіспеушілігін ауырумен сәйкестендіріңіз.","left":["C витамині","D витамині"],"right":["Цинга","Рахит","«Тауық соқырлығы»","Бери-бери"],"ans":[0,1],"ex":"A витамині жетіспесе, «тауық соқырлығы» пайда болады. B₁ жетіспесе, бери-бери ауруы дамиды.","id":"bio-15","subj":"bio"},{"type":"multi","topic":"Зоология","q":"Сүтқоректілерді таңдаңыз.","opts":["Кит","Жарқанат","Дельфин","Акула","Пингвин","Тасбақа"],"ans":[0,1,2],"ex":"Сыртқы пішініне қарап шешпеңіз. Кит пен дельфин өкпемен тыныс алады және төлін сүтпен қоректендіреді, жарқанат та сүтқоректі. Акула — балық, пингвин — құс, тасбақа — бауырымен жорғалаушы.","id":"bio-16","subj":"bio"},{"type":"multi","topic":"Адам анатомиясы","q":"Орталық жүйке жүйесіне жататындарды таңдаңыз.","opts":["Ми","Жұлын","Жүйке түйіндері","Нервтер","Жүйке ұштары","Рецепторлар"],"ans":[0,1],"ex":"Орталық жүйке жүйесі ми мен жұлыннан тұрады. Қалғандары — шеткі жүйке жүйесінің бөліктері.","id":"bio-17","subj":"bio"},{"type":"multi","topic":"Экология","q":"Продуценттерді таңдаңыз.","opts":["Жасыл өсімдіктер","Цианобактериялар","Балдырлар","Саңырауқұлақтар","Жауынқұрттар","Шөпқоректі жануарлар"],"ans":[0,1,2],"ex":"Продуценттер органикалық затты бейорганикалық заттан түзеді (фотосинтез). Саңырауқұлақтар мен жауынқұрттар — редуценттер (ыдыратушылар).","id":"bio-18","subj":"bio"},{"type":"single","topic":"Қазақстан табиғаты","q":"Қазақстанның ең биік нүктесі:","opts":["Хан Тәңірі шыңы","Мұзтау (Белуха)","Талғар шыңы","Жеңіс шыңы"],"ans":0,"ex":"Хан Тәңірі (≈ 6995 м) Қазақстан, Қырғызстан және Қытай шекарасында орналасқан. Жеңіс шыңы Қазақстанның аумағында жоқ.","id":"geo-1","subj":"geo"},{"type":"single","topic":"Қазақстан табиғаты","q":"Қазақстан аумағы бойынша ағатын ең ұзын өзен:","opts":["Ертіс","Сырдария","Іле","Жайық"],"ans":0,"ex":"Ертіс Қазақстан аумағымен шамамен 1700 км ағады. Сұрақта өзеннің толық ұзындығы емес, Қазақстан аумағындағы ұзындығы сұралып тұр.","id":"geo-2","subj":"geo"},{"type":"single","topic":"Қазақстан табиғаты","q":"Балқаш көлінің ерекшелігі:","opts":["Батыс бөлігі тұщы, шығыс бөлігі тұзды","Толығымен тұщы","Толығымен тұзды","Мұхитпен жалғасқан"],"ans":0,"ex":"Батыс бөлігіне тұщы суы мол Іле өзені құяды. Екі бөлікті тар Ұзынарал бұғазы ғана жалғастырады, сондықтан су араласпай, шығыс бөлігі тұзды болып қалады.","id":"geo-3","subj":"geo"},{"type":"single","topic":"Картография","q":"Масштабы 1 : 100 000 картада 1 см нақты жерде неге тең?","opts":["1 км","10 км","100 м","100 км"],"ans":0,"ex":"100 000 см = 1000 м = 1 км. Тез аударудың тәсілі: соңғы бес нөлді алып тастасаңыз, километр шығады.","id":"geo-4","subj":"geo"},{"type":"single","topic":"Атмосфера","q":"Тропосферада биіктеген сайын әр 1 км-де ауа температурасы шамамен:","opts":["6 °C-қа төмендейді","1 °C-қа төмендейді","6 °C-қа жоғарылайды","20 °C-қа төмендейді"],"ans":0,"ex":"Тропосфера жерден (төменнен) қызады, сондықтан биіктеген сайын салқындайды. Орташа градиент әр километрге 6 °C (100 м-ге 0,6 °C).","id":"geo-5","subj":"geo"},{"type":"single","topic":"Литосфера","q":"Жер сілкінісі ошағының дәл үстінде, жер бетінде орналасқан нүкте:","opts":["Эпицентр","Гипоцентр","Кратер","Жарылыс"],"ans":0,"ex":"Гипоцентр — жер қойнауындағы ошақтың өзі, эпицентр — оның жер бетіндегі проекциясы. «Эпи» — «үстінде» деген мағынаны береді.","id":"geo-6","subj":"geo"},{"type":"single","topic":"Гидросфера","q":"Әлемдегі ең терең көл:","opts":["Байкал","Каспий","Танганьика","Виктория"],"ans":0,"ex":"Байкалдың тереңдігі 1600 м-ден асады. Каспий — аумағы бойынша ең үлкен көл.","id":"geo-7","subj":"geo"},{"type":"single","topic":"Дүние жүзінің саяси картасы","q":"Аумағы ең үлкен мемлекет:","opts":["Ресей","Канада","Қытай","АҚШ"],"ans":0,"ex":"Ресей аумағы шамамен 17 млн км². Канада екінші орында. Қазақстан аумағы бойынша әлемде 9-орында.","id":"geo-8","subj":"geo"},{"type":"single","topic":"Халық географиясы","q":"2023 жылдан бастап халқы ең көп мемлекет:","opts":["Үндістан","Қытай","АҚШ","Индонезия"],"ans":0,"ex":"БҰҰ бағалауы бойынша 2023 жылы Үндістан халық саны жөнінен Қытайдан озды.","id":"geo-9","subj":"geo"},{"type":"single","topic":"Табиғат зоналары","q":"Тундра зонасына тән өсімдіктер:","opts":["Мүк пен қына","Сексеуіл","Қылқан жапырақты орман","Ылғалды тропик орманы"],"ans":0,"ex":"Тундрада тоң қабат, қысқа әрі салқын жаз болады. Мұндай жағдайда тек аласа өсімдіктер, мүк пен қына өседі. Сексеуіл шөлде өседі.","id":"geo-10","subj":"geo"},{"type":"single","topic":"Картография","q":"Экватордың географиялық ендігі:","opts":["0°","90°","180°","23,5°"],"ans":0,"ex":"Ендік экватордан бастап есептеледі (0°). Полюстердің ендігі 90°, тропиктердің ендігі шамамен 23,5°.","id":"geo-11","subj":"geo"},{"type":"single","topic":"Уақыт белдеулері","q":"1° бойлыққа сәйкес келетін жергілікті уақыт айырмасы:","opts":["4 минут","1 сағат","15 минут","1 минут"],"ans":0,"ex":"\\(24 \\text{ сағ} = 1440\\) мин; \\(\\;1440 : 360 = 4\\) мин. Ал 15° бойлыққа 1 сағат сәйкес келеді.","ctx":"geo-time","id":"geo-12","subj":"geo"},{"type":"single","topic":"Уақыт белдеулері","q":"Лондонда жергілікті уақыт 12:00 болса, 71° ш.б.-тағы жергілікті уақыт шамамен:","opts":["16:44","07:16","15:00","17:00"],"ans":0,"ex":"\\(71 \\cdot 4 = 284\\) мин \\(= 4\\) сағ 44 мин. Шығысқа қарай уақыт озады, сондықтан \\(12{:}00 + 4{:}44 = 16{:}44\\).","ctx":"geo-time","id":"geo-13","subj":"geo"},{"type":"match","topic":"Қазақстан шаруашылығы","q":"Кен орнын пайдалы қазбамен сәйкестендіріңіз.","left":["Екібастұз","Теңіз"],"right":["Тас көмір","Мұнай","Темір рудасы","Хромит"],"ans":[0,1],"ex":"Екібастұз — ашық әдіспен өндірілетін ірі көмір бассейні. Теңіз — Атырау облысындағы ірі мұнай кен орны.","id":"geo-14","subj":"geo"},{"type":"match","topic":"Материктер","q":"Сипаттаманы материкпен сәйкестендіріңіз.","left":["Ең үлкен материк","Орташа биіктігі ең үлкен материк"],"right":["Еуразия","Антарктида","Африка","Аустралия"],"ans":[0,1],"ex":"Антарктиданы қалың мұз қабаты басқан, сондықтан оның орташа биіктігі 2000 м-ден асады.","id":"geo-15","subj":"geo"},{"type":"multi","topic":"Дүние жүзінің саяси картасы","q":"Қазақстаннан басқа Каспий теңізіне шығатын мемлекеттерді таңдаңыз.","opts":["Ресей","Иран","Әзербайжан","Өзбекстан","Қырғызстан","Грузия"],"ans":[0,1,2],"ex":"Каспийге бес мемлекет шығады: Қазақстан, Ресей, Әзербайжан, Иран, Түрікменстан. Өзбекстан мен Қырғызстанның теңізге шығатын жолы жоқ, Грузия Қара теңізге шығады.","id":"geo-16","subj":"geo"},{"type":"multi","topic":"Шаруашылық","q":"Жаңартылатын энергия көздерін таңдаңыз.","opts":["Күн энергиясы","Жел энергиясы","Өзен суының энергиясы","Көмір","Мұнай","Табиғи газ"],"ans":[0,1,2],"ex":"Көмір, мұнай және газ — қазба отындар. Олардың қоры шектеулі және олар қалпына келмейді.","id":"geo-17","subj":"geo"},{"type":"multi","topic":"Атмосфера","q":"Парниктік газдарды таңдаңыз.","opts":["\\(\\mathrm{CO_2}\\)","Метан","Су буы","Азот","Оттек","Аргон"],"ans":[0,1,2],"ex":"Парниктік газдар жылулық (инфрақызыл) сәулеленуді жұтады. Ауаның негізгі құрамдас бөліктері (азот, оттек, аргон) бұлай істемейді.","id":"geo-18","subj":"geo"},{"type":"single","topic":"Ежелгі әлем","q":"Ежелгі Мысырда қолданылған жазу:","opts":["Иероглифтер","Сына жазу","Латын әліпбиі","Руна жазуы"],"ans":0,"ex":"Сына жазу Месопотамияда пайда болды. Иероглифтерді 1822 жылы Ж.-Ф. Шампольон Розетта тасы арқылы оқыды.","id":"whist-1","subj":"whist"},{"type":"single","topic":"Ежелгі әлем","q":"Демократия алғаш дамыған ежелгі грек қала-мемлекеті:","opts":["Афины","Спарта","Рим","Вавилон"],"ans":0,"ex":"Афинада Солон мен Клисфен реформаларынан кейін демократия қалыптасты, Перикл тұсында гүлденді. Спартада олигархия басым болды.","id":"whist-2","subj":"whist"},{"type":"single","topic":"Ежелгі әлем","q":"Батыс Рим империясы құлаған жыл:","opts":["476 ж.","395 ж.","1453 ж.","753 ж."],"ans":0,"ex":"395 жылы империя екіге бөлінді. 1453 жылы Шығыс Рим (Византия) құлады. Б.з.б. 753 жыл — Римнің аңыз бойынша негізі қаланған жыл.","id":"whist-3","subj":"whist"},{"type":"single","topic":"Орта ғасырлар","q":"1215 жылы «Ұлы бостандықтар хартиясы» (Magna Carta) қабылданған ел:","opts":["Англия","Франция","Испания","Германия"],"ans":0,"ex":"Король Иоанн Жерсіз құжатқа баронның қысымымен қол қойды. Хартия король билігін шектеген алғашқы құжаттардың бірі болды.","id":"whist-4","subj":"whist"},{"type":"single","topic":"Орта ғасырлар","q":"Крест жорықтары басталған жыл:","opts":["1096 ж.","1066 ж.","1215 ж.","1453 ж."],"ans":0,"ex":"Бірінші крест жорығы 1096 жылы басталды. 1066 жылы Англияны норман жаулап алды.","id":"whist-5","subj":"whist"},{"type":"single","topic":"Жаңа заман","q":"Х. Колумб Америкаға алғаш жеткен жыл:","opts":["1492 ж.","1498 ж.","1519 ж.","1453 ж."],"ans":0,"ex":"1498 жылы Васко да Гама Үндістанға теңіз жолын ашты. 1519 жылы Магелланның дүниені айналу саяхаты басталды.","id":"whist-6","subj":"whist"},{"type":"single","topic":"Жаңа заман","q":"Мартин Лютердің 95 тезисі жарияланып, Реформация басталған жыл:","opts":["1517 ж.","1492 ж.","1618 ж.","1789 ж."],"ans":0,"ex":"Лютер индульгенция сатуды сынады. 1618 жылы Отыз жылдық соғыс басталды.","id":"whist-7","subj":"whist"},{"type":"single","topic":"Жаңа заман","q":"Ұлы француз революциясы басталған жыл:","opts":["1789 ж.","1776 ж.","1815 ж.","1848 ж."],"ans":0,"ex":"1789 жылғы 14 шілдеде Бастилия алынды. 1776 жылы АҚШ тәуелсіздігі жарияланды, 1815 жылы Наполеон Ватерлоода жеңілді.","id":"whist-8","subj":"whist"},{"type":"single","topic":"Жаңа заман","q":"АҚШ-тың Тәуелсіздік декларациясы қабылданған жыл:","opts":["1776 ж.","1789 ж.","1865 ж.","1607 ж."],"ans":0,"ex":"Декларацияның негізгі авторы — Томас Джефферсон. 1865 жылы АҚШ-та Азамат соғысы аяқталды.","id":"whist-9","subj":"whist"},{"type":"single","topic":"Қазіргі заман","q":"Бірінші дүниежүзілік соғыс басталған жыл:","opts":["1914 ж.","1918 ж.","1939 ж.","1905 ж."],"ans":0,"ex":"Соғыс 1914 жылы басталып, 1918 жылы аяқталды. Сараеводағы оқиға (эрцгерцог Франц Фердинандтың өлтірілуі) соғысқа сылтау болды.","id":"whist-10","subj":"whist"},{"type":"single","topic":"Қазіргі заман","q":"Біріккен Ұлттар Ұйымы құрылған жыл:","opts":["1945 ж.","1919 ж.","1949 ж.","1991 ж."],"ans":0,"ex":"БҰҰ Жарғысы 1945 жылы күшіне енді. 1919 жылы Ұлттар Лигасы құрылды, 1949 жылы НАТО құрылды.","id":"whist-11","subj":"whist"},{"type":"single","topic":"Жаңа заман","q":"Өнеркәсіптік төңкеріс алғаш басталған ел:","opts":["Англия","Франция","Ресей","АҚШ"],"ans":0,"ex":"Мәтіннің бірінші сөйлемінде айтылған. Англияда капитал, жұмыс күші және отарлардан келетін шикізат ертерек жинақталды.","ctx":"whist-industry","id":"whist-12","subj":"whist"},{"type":"single","topic":"Жаңа заман","q":"Мәтін бойынша өнеркәсіптік төңкерістің мәні:","opts":["Қол еңбегінен машиналы өндіріске көшу","Феодалдық құрылыстың қалпына келуі","Ауыл халқының күрт өсуі","Отарлардан бас тарту"],"ans":0,"ex":"Мәтіннің негізгі ойы: машиналар мен фабрикалар мануфактураны ығыстырып шығарды.","ctx":"whist-industry","id":"whist-13","subj":"whist"},{"type":"match","topic":"Тұлғалар","q":"Тарихи тұлғаны оның рөлімен сәйкестендіріңіз.","left":["Наполеон Бонапарт","Отто фон Бисмарк"],"right":["Француздар императоры","Германияны біріктірген канцлер","Ұлыбритания премьер-министрі","АҚШ президенті"],"ans":[0,1],"ex":"Бисмарк Германияны «темір мен қан» саясаты арқылы біріктірді (1871). Наполеон 1804 жылы император атанды.","id":"whist-14","subj":"whist"},{"type":"match","topic":"Қазіргі заман","q":"Оқиғаны жылымен сәйкестендіріңіз.","left":["Берлин қабырғасының құлауы","Екінші дүниежүзілік соғыстың басталуы"],"right":["1989 ж.","1939 ж.","1941 ж.","1991 ж."],"ans":[0,1],"ex":"1941 жылы Германия КСРО-ға шабуыл жасады (бұл Ұлы Отан соғысының басталуы). 1991 жылы КСРО ыдырады.","id":"whist-15","subj":"whist"},{"type":"multi","topic":"Қазіргі заман","q":"Антигитлерлік коалицияның негізгі мүшелерін таңдаңыз.","opts":["КСРО","АҚШ","Ұлыбритания","Германия","Италия","Жапония"],"ans":[0,1,2],"ex":"Германия, Италия және Жапония — фашистік блоктың (Берлин–Рим–Токио осі) мемлекеттері.","id":"whist-16","subj":"whist"},{"type":"multi","topic":"Ежелгі әлем","q":"Ежелгі Грекия ойшылдарын таңдаңыз.","opts":["Сократ","Платон","Аристотель","Конфуций","Цицерон","Будда"],"ans":[0,1,2],"ex":"Сабақтастықты есте сақтаңыз: Сократ → оның шәкірті Платон → оның шәкірті Аристотель. Цицерон — римдік шешен, Конфуций — қытай ойшылы.","id":"whist-17","subj":"whist"},{"type":"multi","topic":"Жаңа заман","q":"Ұлы географиялық ашулар кезеңінің (XV–XVI ғғ.) саяхатшыларын таңдаңыз.","opts":["Х. Колумб","Васко да Гама","Ф. Магеллан","Марко Поло","Наполеон","М. Лютер"],"ans":[0,1,2],"ex":"Марко Поло XIII ғасырда өмір сүрді, яғни бұл кезеңнен бұрын.","id":"whist-18","subj":"whist"},{"type":"single","topic":"Санау жүйелері","q":"\\(1011_2\\) санының ондық жүйедегі мәні:","opts":["11","13","9","1011"],"ans":0,"ex":"\\(1\\cdot2^3 + 0\\cdot2^2 + 1\\cdot2^1 + 1\\cdot2^0 = 8 + 2 + 1 = 11\\).","id":"inf-1","subj":"inf"},{"type":"single","topic":"Санау жүйелері","q":"\\(25_{10}\\) санының екілік жүйедегі жазылуы:","opts":["11001","10101","11010","10011"],"ans":0,"ex":"\\(25 = 16 + 8 + 1 = 2^4 + 2^3 + 2^0 \\Rightarrow 11001_2\\).","id":"inf-2","subj":"inf"},{"type":"single","topic":"Ақпарат өлшемі","q":"1 Кбайт неге тең?","opts":["1024 байт","1000 бит","1024 бит","8 байт"],"ans":0,"ex":"\\(1\\text{ Кбайт} = 2^{10}\\) байт \\(= 1024\\) байт. Ал 1 байт = 8 бит.","id":"inf-3","subj":"inf"},{"type":"single","topic":"Ақпарат өлшемі","q":"256 түсті палитрадағы суреттің бір пикселін кодтауға қажетті бит саны:","opts":["8","256","16","4"],"ans":0,"ex":"\\(N = 2^i \\Rightarrow 256 = 2^8 \\Rightarrow i = 8\\) бит.","id":"inf-4","subj":"inf"},{"type":"single","topic":"Логика","q":"A = 1, B = 0 болса, A AND (NOT B) өрнегінің мәні:","opts":["1","0","2","Анықталмайды"],"ans":0,"ex":"NOT B = 1. 1 AND 1 = 1.","id":"inf-5","subj":"inf"},{"type":"single","topic":"Python","q":"\u003ccode>x = 7 // 2\u003c/code> командасынан кейін x мәні:","opts":["3","3.5","4","1"],"ans":0,"ex":"\u003ccode>//\u003c/code> — бүтін бөлу, \u003ccode>/\u003c/code> — жай бөлу (3.5), \u003ccode>%\u003c/code> — бөлгендегі қалдық (1).","id":"inf-6","subj":"inf"},{"type":"single","topic":"Python","q":"\u003ccode>print(len(\"ҰБТ-2026\"))\u003c/code> нені шығарады?","opts":["8","7","4","9"],"ans":0,"ex":"len() жолдағы барлық таңбаны санайды: әріптерді, сызықшаны және цифрларды. Ұ, Б, Т, -, 2, 0, 2, 6 — барлығы 8 таңба.","id":"inf-7","subj":"inf"},{"type":"single","topic":"Python","q":"Код орындалғаннан кейінгі s мәні:\u003cpre>\u003ccode>s = 0\nfor i in range(1, 5):\n    s += i\u003c/code>\u003c/pre>","opts":["10","15","4","5"],"ans":0,"ex":"\u003ccode>range(1, 5)\u003c/code> 1, 2, 3, 4 сандарын береді, 5 кірмейді. Қосындысы 1 + 2 + 3 + 4 = 10.","id":"inf-8","subj":"inf"},{"type":"single","topic":"Python","q":"Код нені шығарады?\u003cpre>\u003ccode>a = [3, 1, 4]\na.append(2)\nprint(a[-1])\u003c/code>\u003c/pre>","opts":["2","3","4","Қате"],"ans":0,"ex":"\u003ccode>append\u003c/code> элементті тізімнің соңына қосады. \u003ccode>a[-1]\u003c/code> тізімнің соңғы элементін береді.","id":"inf-9","subj":"inf"},{"type":"single","topic":"Желілер","q":"Дұрыс жазылған IPv4 адресі:","opts":["192.168.1.10","256.1.1.1","192.168.1","10.0.0.300"],"ans":0,"ex":"IPv4 адресі 0-ден 255-ке дейінгі 4 сан болуы керек. 256 пен 300 бұл шектен асады, ал 192.168.1 адресінде тек 3 сан бар.","id":"inf-10","subj":"inf"},{"type":"single","topic":"Деректер қоры","q":"Кестедегі әр жазбаны бірегей анықтайтын өріс:","opts":["Бастапқы кілт (primary key)","Сыртқы кілт","Индекс","Сұраныс"],"ans":0,"ex":"Бастапқы кілттің мәндері қайталанбайды және бос болмайды. Сыртқы кілт басқа кестедегі бастапқы кілтке сілтейді.","id":"inf-11","subj":"inf"},{"type":"single","topic":"Алгоритмдер","q":"f(4) мәні:","opts":["24","10","16","4"],"ans":0,"ex":"\\(f(4) = 4\\cdot f(3) = 4\\cdot3\\cdot f(2) = 4\\cdot3\\cdot2\\cdot f(1) = 24\\).","ctx":"inf-rec","id":"inf-12","subj":"inf"},{"type":"single","topic":"Алгоритмдер","q":"Бұл функция:","opts":["Рекурсия арқылы n! (факториал) есептейді","1-ден n-ге дейінгі сандардың қосындысын есептейді","n санының квадратын есептейді","Шексіз циклге түседі"],"ans":0,"ex":"Функция өзін-өзі шақырады (рекурсия). Тоқтау шарты n ≤ 1 болғандықтан, ол шексіз циклге түспейді.","ctx":"inf-rec","id":"inf-13","subj":"inf"},{"type":"match","topic":"Компьютер құрылғылары","q":"Құрылғыны оның түрімен сәйкестендіріңіз.","left":["Енгізу құрылғысы","Шығару құрылғысы"],"right":["Пернетақта","Принтер","Процессор","Жедел жады"],"ans":[0,1],"ex":"Процессор деректерді өңдейді, жедел жады оларды уақытша сақтайды. Бұл екеуі енгізу де, шығару да құрылғысы емес.","id":"inf-14","subj":"inf"},{"type":"match","topic":"Python","q":"Өрнекті нәтижесімен сәйкестендіріңіз.","left":["\u003ccode>type(3.5)\u003c/code>","\u003ccode>type(\"5\")\u003c/code>"],"right":["float","str","int","bool"],"ans":[0,1],"ex":"Тырнақшаға алынған кез келген мән жол (str) болып саналады, тіпті ол цифр болса да.","id":"inf-15","subj":"inf"},{"type":"multi","topic":"Компьютер құрылғылары","q":"Сыртқы (ұзақ мерзімді) жад құрылғыларын таңдаңыз.","opts":["HDD","SSD","Флеш-жинақтауыш","Жедел жады (RAM)","Кэш-жады","Процессор регистрі"],"ans":[0,1,2],"ex":"RAM, кэш және регистрлер — ішкі жад. Компьютер өшкенде олардағы деректер өшеді.","id":"inf-16","subj":"inf"},{"type":"multi","topic":"Python","q":"Python-дағы өзгермейтін (immutable) типтерді таңдаңыз.","opts":["tuple","str","int","list","dict","set"],"ans":[0,1,2],"ex":"list, dict және set типтерінің мәнін орнында өзгертуге болады (мысалы, append, update, add әдістерімен).","id":"inf-17","subj":"inf"},{"type":"multi","topic":"Ақпараттық қауіпсіздік","q":"Күшті құпиясөздің белгілерін таңдаңыз.","opts":["Ұзындығы 12 таңбадан кем емес","Әріптер, цифрлар және арнайы таңбалар аралас","Әр сайт үшін бөлек","Туған күніңізден тұрады","«123456» сияқты оңай есте қалады","Барлық сайтта бірдей"],"ans":[0,1,2],"ex":"Ұзындық пен әртүрлілік құпиясөзді іріктеп табуды қиындатады. Бір сайттан құпиясөз ұрланса, әр сайттағы бөлек құпиясөз қалғандарын қорғайды.","id":"inf-18","subj":"inf"},{"type":"single","topic":"Present Simple","q":"She ___ to school every day.","opts":["goes","go","is going","gone"],"ans":0,"ex":"Күнде қайталанатын әрекет (every day) Present Simple шағында тұрады. he/she/it жақтарында етістікке -s/-es жалғанады.","id":"eng-1","subj":"eng"},{"type":"single","topic":"Conditionals","q":"If I ___ rich, I would travel the world.","opts":["were","am","will be","had been"],"ans":0,"ex":"Second Conditional: If + Past Simple, would + V. Шын емес жағдайда барлық жақта «were» қолданылады.","id":"eng-2","subj":"eng"},{"type":"single","topic":"Present Perfect","q":"I have lived here ___ 2015.","opts":["since","for","from","during"],"ans":0,"ex":"since + уақыт нүктесі (since 2015), for + уақыт аралығы (for ten years).","id":"eng-3","subj":"eng"},{"type":"single","topic":"Adjectives","q":"This is the ___ book I have ever read.","opts":["best","better","good","most good"],"ans":0,"ex":"good → better → the best. «I have ever read» тіркесі асырмалы шырайды талап етеді.","id":"eng-4","subj":"eng"},{"type":"single","topic":"Passive Voice","q":"The letter ___ yesterday.","opts":["was sent","sent","is sent","has been sent"],"ans":0,"ex":"Хаттың өзі әрекет жасамайды, сондықтан ырықсыз етіс керек. «Yesterday» — Past Simple Passive: was/were + V3.","id":"eng-5","subj":"eng"},{"type":"single","topic":"Reported Speech","q":"He asked me where I ___. (Direct: “Where do you live?”)","opts":["lived","live","do live","did I live"],"ans":0,"ex":"Төлеу сөзде шақ бір саты артқа жылжиды (live → lived), сөз тәртібі хабарлы сөйлемдегідей болады (where I lived).","id":"eng-6","subj":"eng"},{"type":"single","topic":"Vocabulary","q":"Choose the synonym of “huge”.","opts":["enormous","tiny","narrow","quick"],"ans":0,"ex":"huge = enormous = very big. Tiny — антоним.","id":"eng-7","subj":"eng"},{"type":"single","topic":"Prepositions","q":"I look forward ___ seeing you.","opts":["to","for","at","on"],"ans":0,"ex":"«look forward to» тұрақты тіркесінде «to» — көмекші сөз, сондықтан одан кейін -ing формасы келеді: look forward to seeing.","id":"eng-8","subj":"eng"},{"type":"single","topic":"Quantifiers","q":"There isn't ___ milk left.","opts":["much","many","a few","few"],"ans":0,"ex":"Milk — саналмайтын зат есім, сондықтан much қолданылады. Many мен (a) few саналатын зат есімдермен келеді.","id":"eng-9","subj":"eng"},{"type":"single","topic":"Past Perfect","q":"By the time we arrived, the film ___.","opts":["had started","started","has started","was starting"],"ans":0,"ex":"By the time + Past Simple: бір өткен шақ әрекетінен бұрын болған әрекет Past Perfect шағында тұрады.","id":"eng-10","subj":"eng"},{"type":"single","topic":"Phrasal Verbs","q":"“To give up” means:","opts":["to stop doing something","to give a present","to go upstairs","to wake up"],"ans":0,"ex":"He gave up smoking = He stopped smoking.","id":"eng-11","subj":"eng"},{"type":"single","topic":"Reading","q":"What caused Lake Kaindy to form?","opts":["A landslide after an earthquake","A man-made dam","Melting glaciers only","A volcanic eruption"],"ans":0,"ex":"The text says: “formed after a strong earthquake in 1911 caused a huge landslide that blocked a mountain gorge.”","ctx":"eng-kaindy","id":"eng-12","subj":"eng"},{"type":"single","topic":"Reading","q":"In the text, the word “submerged” means:","opts":["under water","cut down","burned","dried out"],"ans":0,"ex":"Мағынасын контекстен анықтаймыз: аңғар суға толды, ал ағаштар судың ішінде қалып, діңдері ғана су бетінен көрініп тұр.","ctx":"eng-kaindy","id":"eng-13","subj":"eng"},{"type":"match","topic":"Vocabulary","q":"Match the verb with its meaning.","left":["borrow","lend"],"right":["to take something for a short time","to give something for a short time","to buy something","to sell something"],"ans":[0,1],"ex":"I borrow a book FROM you; you lend a book TO me.","id":"eng-14","subj":"eng"},{"type":"match","topic":"Irregular Verbs","q":"Match the verb with its Past Simple form.","left":["go","bring"],"right":["went","brought","goed","brang"],"ans":[0,1],"ex":"go – went – gone; bring – brought – brought. «goed» және «brang» деген формалар жоқ.","id":"eng-15","subj":"eng"},{"type":"multi","topic":"Nouns","q":"Choose the uncountable nouns.","opts":["information","advice","furniture","chair","idea","suggestion"],"ans":[0,1,2],"ex":"Ағылшын тілінде information, advice және furniture сөздерінің көпше түрі жоқ: «a piece of advice» деп айтылады.","id":"eng-16","subj":"eng"},{"type":"multi","topic":"Grammar","q":"Choose the grammatically correct sentences.","opts":["She doesn't like coffee.","Have you ever been to Almaty?","I am interested in physics.","He don't know the answer.","I am agree with you.","She can sings well."],"ans":[0,1,2],"ex":"Қате сөйлемдерді түзетейік: He doesn't know; I agree (am-сыз); She can sing (модаль етістіктен кейін -s жалғанбайды).","id":"eng-17","subj":"eng"},{"type":"multi","topic":"Word Formation","q":"Choose the words where the prefix means “not”.","opts":["unhappy","impossible","irregular","rewrite","preview","overwork"],"ans":[0,1,2],"ex":"un-, im-, ir- префикстері «емес» деген мағына береді. re- — «қайтадан», pre- — «алдын ала», over- — «тым көп».","id":"eng-18","subj":"eng"}]</script>
+<script type="application/json" id="bank">{"subjects":[{"id":"hist","name":"Қазақстан тарихы","short":"ҚТ","kind":"core"},{"id":"mlit","name":"Математикалық сауаттылық","short":"МС","kind":"core"},{"id":"read","name":"Оқу сауаттылығы","short":"ОС","kind":"core"},{"id":"math","name":"Математика","short":"МАТ","kind":"profile"},{"id":"phys","name":"Физика","short":"ФИЗ","kind":"profile"},{"id":"chem","name":"Химия","short":"ХИМ","kind":"profile"},{"id":"bio","name":"Биология","short":"БИО","kind":"profile"},{"id":"geo","name":"География","short":"ГЕО","kind":"profile"},{"id":"whist","name":"Дүниежүзі тарихы","short":"ДТ","kind":"profile"},{"id":"inf","name":"Информатика","short":"ИНФ","kind":"profile"},{"id":"eng","name":"Ағылшын тілі","short":"АҒЛ","kind":"profile"}],"pairs":[["math","phys"],["math","inf"],["math","geo"],["chem","phys"],["bio","chem"],["bio","geo"],["whist","geo"],["eng","whist"],["geo","eng"]],"contexts":{"mlit-tariff":"\u003cp>\u003cb>Ұялы байланыс тарифі.\u003c/b> Ай сайынғы абоненттік төлем — \u003cb>2500 тг\u003c/b>. Оған \u003cb>300 минут\u003c/b> тегін сөйлесу кіреді. Одан асқан әр минут үшін \u003cb>15 тг\u003c/b> алынады.\u003c/p>","read-aral":"\u003cp>\u003cb>Арал тағдыры\u003c/b>\u003c/p>\n\u003cp>(1) Арал теңізі бір кездері әлемдегі ең ірі көлдердің бірі болды: ауданы бойынша ол төртінші орын алатын. (2) Теңізді екі үлкен өзен — Әмудария мен Сырдария қоректендірді. (3) XX ғасырдың 60-жылдарынан бастап бұл өзендердің суы мақта мен күріш алқаптарын суаруға жаппай бөлінді. (4) Теңізге құятын су азайып, оның деңгейі жылдан-жылға төмендеді. (5) Нәтижесінде Арал екі бөлікке — Солтүстік (Кіші) Арал мен Оңтүстік (Үлкен) Аралға бөлініп қалды. (6) Құрғап қалған теңіз түбінен жел тұз бен шаңды алысқа таратып, өңір тұрғындарының денсаулығына зиян келтірді. (7) Балық шаруашылығы да құлдырады.\u003c/p>\n\u003cp>(8) 2005 жылы Қазақстан Сырдарияның суын Солтүстік Аралда ұстап тұру үшін Көкарал бөгетін салды. (9) Бөгеттің арқасында Кіші Аралдың деңгейі көтеріліп, суы тұщыланды, оған балық қайта оралды. (10) Менің ойымша, Арал тарихы — табиғат байлығын ұқыпты пайдалану туралы ең маңызды сабақ.\u003c/p>","read-satbayev":"\u003cp>\u003cb>Жер қойнауын ашқан ғалым\u003c/b>\u003c/p>\n\u003cp>(1) Қаныш Имантайұлы Сәтбаев 1899 жылы Павлодар өңірінде дүниеге келген. (2) Ол Томск технологиялық институтын тау-кен инженері мамандығы бойынша бітірді. (3) 1920-жылдардың екінші жартысынан бастап Сәтбаев Жезқазған өңіріндегі мыс кен орнын зерттеуге кірісті. (4) Сол кезде көптеген мамандар бұл кен орнының қоры аз деп есептеді, алайда Сәтбаев ұзақ жылғы барлау жұмыстары арқылы оның әлемдегі ең ірі мыс кен орындарының бірі екенін дәлелдеді. (5) 1946 жылы Қазақ КСР Ғылым академиясы құрылғанда, Сәтбаев оның тұңғыш президенті болып сайланды. (6) Қазір ғалымның есімі Қазақ ұлттық техникалық зерттеу университетіне және Сәтбаев қаласына берілген.\u003c/p>","math-pool":"\u003cp>\u003cb>Бассейн.\u003c/b> Бассейн тікбұрышты параллелепипед пішінді. Ұзындығы \u003cb>25 м\u003c/b>, ені \u003cb>10 м\u003c/b>, тереңдігі \u003cb>2 м\u003c/b>. Бассейнді сағатына \u003cb>50 м³\u003c/b> су айдайтын сорғы толтырады.\u003c/p>","phys-car":"\u003cp>\u003cb>Автомобиль қозғалысы.\u003c/b> Массасы \u003cb>1200 кг\u003c/b> автомобиль түзу жолмен қозғалды:\u003c/p>\n\u003cul>\u003cli>0–10 с: жылдамдығы 0-ден 20 м/с-қа дейін бірқалыпты өсті;\u003c/li>\n\u003cli>10–30 с: 20 м/с тұрақты жылдамдықпен жүрді;\u003c/li>\n\u003cli>30–40 с: бірқалыпты тежеліп, тоқтады.\u003c/li>\u003c/ul>","chem-caco3":"\u003cp>\u003cb>Әктасты күйдіру.\u003c/b> Әктас қыздырылғанда айырылады: \\(\\mathrm{CaCO_3 \\xrightarrow{t^\\circ} CaO + CO_2\\uparrow}\\). Зертханада \u003cb>50 г\u003c/b> таза кальций карбонаты толық айырылды. \\(M(\\mathrm{CaCO_3}) = 100\\) г/моль, \\(M(\\mathrm{CaO}) = 56\\) г/моль.\u003c/p>","bio-dna":"\u003cp>\u003cb>Ақуыз биосинтезі.\u003c/b> ДНҚ-ның матрицалық тізбегінің бөлігі: \u003cb>ТАЦ – ГГА – ТТТ\u003c/b>. Транскрипция кезінде осы тізбекке комплементар иРНҚ түзіледі. РНҚ құрамында тиминнің (Т) орнына урацил (У) болады. Әр триплет (кодон) бір амин қышқылын кодтайды.\u003c/p>","geo-time":"\u003cp>\u003cb>Жергілікті уақыт.\u003c/b> Жер өз осінен 24 сағатта 360°-қа айналады. Сондықтан жергілікті (күн) уақыты бойлыққа байланысты: шығысқа қарай уақыт озады. Лондон 0° бойлықта, Астана шамамен 71° ш.б.-та орналасқан.\u003c/p>","whist-industry":"\u003cp>\u003cb>Өнеркәсіптік төңкеріс.\u003c/b> XVIII ғасырдың екінші жартысында Англияда қол еңбегінен машиналы өндіріске көшу басталды. Тоқыма өндірісінде жаңа станоктар пайда болды. Джеймс Уатт жетілдірген бу машинасы фабрикаларды өзен жағасына байланудан босатты. Мануфактуралардың орнын фабрикалар басты, қалалар тез өсті, жаңа әлеуметтік топтар — өнеркәсіп буржуазиясы мен жалдамалы жұмысшылар қалыптасты.\u003c/p>","inf-rec":"\u003cp>\u003cb>Python функциясы.\u003c/b>\u003c/p>\n\u003cpre>\u003ccode>def f(n):\n    if n &lt;= 1:\n        return 1\n    return n * f(n - 1)\u003c/code>\u003c/pre>","eng-kaindy":"\u003cp>\u003cb>Lake Kaindy\u003c/b>\u003c/p>\n\u003cp>Lake Kaindy lies in the mountains of south-eastern Kazakhstan, about 280 km from Almaty. It was formed after a strong earthquake in 1911 caused a huge landslide that blocked a mountain gorge. Rain and melting snow slowly filled the valley, and a forest of spruce trees was left \u003cb>submerged\u003c/b>. Today the dry trunks still rise out of the cold, clear water, which makes the lake one of the most photographed places in the country.\u003c/p>"},"theory":{"phys":[["Кинематика","\u003cp>Бірқалыпты үдемелі қозғалыс:\u003c/p>\n\u003cp>\\[v = v_0 + at, \\qquad s = v_0 t + \\frac{at^2}{2}, \\qquad v^2 - v_0^2 = 2as\\]\u003c/p>\n\u003cp>Еркін түсу: \\(a = g \\approx 10\\) м/с². Жол \\(v(t)\\) графигінің астындағы ауданға тең.\u003c/p>\n\u003cp class=\"tip\">Әдістемелік кеңес: \\(v(t)\\) графигі берілсе, формулаға бірден көшпеңіз. Алдымен ауданды фигураларға (үшбұрыш, тіктөртбұрыш) бөліңіз.\u003c/p>"],["Динамика","\u003cp>Ньютонның II заңы: \\(\\vec F = m\\vec a\\). Гук заңы: \\(F = kx\\). Үйкеліс: \\(F_{\\text{үйк}} = \\mu N\\).\u003c/p>\n\u003cp>Бүкіләлемдік тартылыс: \\(F = G\\dfrac{m_1 m_2}{r^2}\\), \\(G = 6{,}67\\cdot10^{-11}\\) Н·м²/кг².\u003c/p>\n\u003cp class=\"tip\">Есепті шешуді әрқашан сызбадан бастаңыз: күштерді салыңыз, осьтерді таңдаңыз, содан кейін әр оське проекция алыңыз.\u003c/p>"],["Сақталу заңдары","\u003cp>Импульс: \\(p = mv\\); тұйық жүйеде \\(\\sum \\vec p = \\text{const}\\).\u003c/p>\n\u003cp>Энергия: \\(E_k = \\dfrac{mv^2}{2}\\), \\(E_p = mgh\\), \\(E_p = \\dfrac{kx^2}{2}\\). Үйкеліс болмаса, \\(E_k + E_p = \\text{const}\\).\u003c/p>\n\u003cp>Жұмыс пен қуат: \\(A = Fs\\cos\\alpha\\), \\(P = \\dfrac{A}{t} = Fv\\).\u003c/p>"],["Молекулалық физика және термодинамика","\u003cp>Менделеев–Клапейрон теңдеуі: \\(pV = \\nu RT\\), \\(R = 8{,}31\\) Дж/(моль·К).\u003c/p>\n\u003cp>Изопроцестер: \\(T = \\text{const}: pV = \\text{const}\\); \\(\\;p = \\text{const}: V/T = \\text{const}\\); \\(\\;V = \\text{const}: p/T = \\text{const}\\).\u003c/p>\n\u003cp>Термодинамиканың I заңы: \\(Q = \\Delta U + A'\\). Жылу машинасының ПӘК-і: \\(\\eta = 1 - \\dfrac{T_2}{T_1}\\) (Карно).\u003c/p>"],["Электр және магнетизм","\u003cp>Кулон заңы: \\(F = k\\dfrac{|q_1 q_2|}{r^2}\\), \\(k = 9\\cdot10^9\\) Н·м²/Кл².\u003c/p>\n\u003cp>Ом заңы: \\(I = \\dfrac{U}{R}\\); толық тізбек үшін: \\(I = \\dfrac{\\mathcal{E}}{R + r}\\). Кедергі: \\(R = \\rho\\dfrac{l}{S}\\).\u003c/p>\n\u003cp>Тізбектей жалғағанда \\(R = R_1 + R_2\\), параллель жалғағанда \\(\\dfrac1R = \\dfrac1{R_1} + \\dfrac1{R_2}\\).\u003c/p>\n\u003cp>Қуат: \\(P = UI = I^2R = \\dfrac{U^2}{R}\\). Ампер күші: \\(F = BIl\\sin\\alpha\\). Лоренц күші: \\(F = qvB\\sin\\alpha\\).\u003c/p>"],["Тербелістер, оптика, кванттар","\u003cp>Маятниктер: \\(T = 2\\pi\\sqrt{l/g}\\), \\(\\;T = 2\\pi\\sqrt{m/k}\\). Толқын: \\(v = \\lambda\\nu\\).\u003c/p>\n\u003cp>Линза: \\(\\dfrac1F = \\dfrac1d + \\dfrac1f\\), \\(D = \\dfrac1F\\). Сыну заңы: \\(n_1\\sin\\alpha = n_2\\sin\\beta\\).\u003c/p>\n\u003cp>Фотоэффект: \\(h\\nu = A + \\dfrac{mv^2}{2}\\). Радиоактивті ыдырау: \\(N = N_0\\cdot2^{-t/T}\\).\u003c/p>"]],"math":[["Квадрат теңдеу","\u003cp>\\(ax^2 + bx + c = 0\\), \\(D = b^2 - 4ac\\), \\(x_{1,2} = \\dfrac{-b \\pm \\sqrt D}{2a}\\).\u003c/p>\n\u003cp>Виет теоремасы: \\(x_1 + x_2 = -\\dfrac ba\\), \\(x_1x_2 = \\dfrac ca\\).\u003c/p>"],["Дәреже және логарифм","\u003cp>\\(a^m a^n = a^{m+n}\\), \\(\\;(a^m)^n = a^{mn}\\), \\(\\;a^{-n} = \\dfrac1{a^n}\\).\u003c/p>\n\u003cp>\\(\\log_a b = c \\iff a^c = b\\); \\(\\;\\log_a(xy) = \\log_a x + \\log_a y\\); \\(\\;\\log_a x^k = k\\log_a x\\).\u003c/p>"],["Тригонометрия","\u003cp>\\(\\sin^2\\alpha + \\cos^2\\alpha = 1\\), \\(\\;\\operatorname{tg}\\alpha = \\dfrac{\\sin\\alpha}{\\cos\\alpha}\\).\u003c/p>\n\u003cp>\\(\\sin 2\\alpha = 2\\sin\\alpha\\cos\\alpha\\), \\(\\;\\cos 2\\alpha = \\cos^2\\alpha - \\sin^2\\alpha\\).\u003c/p>\n\u003ctable class=\"mini\">\u003ctr>\u003cth>α\u003c/th>\u003ctd>0°\u003c/td>\u003ctd>30°\u003c/td>\u003ctd>45°\u003c/td>\u003ctd>60°\u003c/td>\u003ctd>90°\u003c/td>\u003c/tr>\n\u003ctr>\u003cth>sin\u003c/th>\u003ctd>0\u003c/td>\u003ctd>\\(\\tfrac12\\)\u003c/td>\u003ctd>\\(\\tfrac{\\sqrt2}2\\)\u003c/td>\u003ctd>\\(\\tfrac{\\sqrt3}2\\)\u003c/td>\u003ctd>1\u003c/td>\u003c/tr>\n\u003ctr>\u003cth>cos\u003c/th>\u003ctd>1\u003c/td>\u003ctd>\\(\\tfrac{\\sqrt3}2\\)\u003c/td>\u003ctd>\\(\\tfrac{\\sqrt2}2\\)\u003c/td>\u003ctd>\\(\\tfrac12\\)\u003c/td>\u003ctd>0\u003c/td>\u003c/tr>\u003c/table>"],["Прогрессиялар","\u003cp>Арифметикалық: \\(a_n = a_1 + (n-1)d\\), \\(\\;S_n = \\dfrac{(a_1 + a_n)n}{2}\\).\u003c/p>\n\u003cp>Геометриялық: \\(b_n = b_1 q^{n-1}\\), \\(\\;S_n = \\dfrac{b_1(q^n - 1)}{q - 1}\\).\u003c/p>"],["Туынды және интеграл","\u003cp>\\((x^n)' = nx^{n-1}\\), \\((\\sin x)' = \\cos x\\), \\((\\cos x)' = -\\sin x\\), \\((e^x)' = e^x\\), \\((\\ln x)' = \\dfrac1x\\).\u003c/p>\n\u003cp>Ньютон–Лейбниц формуласы: \\(\\displaystyle\\int_a^b f(x)\\,dx = F(b) - F(a)\\).\u003c/p>"]],"mlit":[["Пайыздар","\u003cp>\\(p\\%\\)-ға артса: \\(x\\cdot(1 + \\tfrac{p}{100})\\); \\(p\\%\\)-ға кемісе: \\(x\\cdot(1 - \\tfrac{p}{100})\\).\u003c/p>\n\u003cp class=\"tip\">Бірнеше рет қатар өзгерсе, коэффициенттерді көбейтіңіз, пайыздарды қоспаңыз.\u003c/p>"],["Статистика және ықтималдық","\u003cp>Орташа мән: деректердің қосындысын олардың санына бөлеміз. Медиана: деректерді ретімен қойғанда ортада тұрған мән. Мода: ең жиі кездесетін мән.\u003c/p>\n\u003cp>Ықтималдық: \\(P = \\dfrac{m}{n}\\), мұндағы \\(m\\) — қолайлы, \\(n\\) — барлық тең мүмкін жағдайлар.\u003c/p>"],["Масштаб және бірліктер","\u003cp>1 : 50 000 масштабы: 1 см = 500 м. 1 м² = 10 000 см², 1 м³ = 1000 л.\u003c/p>"]],"read":[["Тапсырма түрлері","\u003cp>ҰБТ-дағы оқу сауаттылығы тапсырмалары: \u003cb>негізгі ойды табу\u003c/b>, \u003cb>нақты ақпаратты іздеу\u003c/b>, \u003cb>сөздің мағынасын контекстен анықтау\u003c/b>, \u003cb>факт пен пікірді ажырату\u003c/b>, \u003cb>қорытынды жасау\u003c/b>.\u003c/p>"],["Шешу стратегиясы","\u003col>\u003cli>Алдымен сұрақтарды оқып шығыңыз, содан кейін мәтінді оқыңыз.\u003c/li>\n\u003cli>Жауапты мәтіннен тауып, сөйлемнің нөмірін белгілеңіз.\u003c/li>\n\u003cli>Мәтінде жоқ, бірақ «шындыққа ұқсайтын» нұсқаны таңдамаңыз.\u003c/li>\n\u003cli>Пікірді «менің ойымша», «сөзсіз», «ең маңызды» сияқты сөздерден танисыз.\u003c/li>\u003c/ol>"]],"hist":[["Негізгі хронология","\u003ctable class=\"mini\">\u003ctr>\u003cth>552\u003c/th>\u003ctd>Түрік қағанатының құрылуы\u003c/td>\u003c/tr>\n\u003ctr>\u003cth>751\u003c/th>\u003ctd>Атлах шайқасы\u003c/td>\u003c/tr>\u003ctr>\u003cth>1465\u003c/th>\u003ctd>Қазақ хандығының құрылуы\u003c/td>\u003c/tr>\n\u003ctr>\u003cth>1643\u003c/th>\u003ctd>Орбұлақ шайқасы\u003c/td>\u003c/tr>\u003ctr>\u003cth>1723\u003c/th>\u003ctd>«Ақтабан шұбырынды»\u003c/td>\u003c/tr>\n\u003ctr>\u003cth>1731\u003c/th>\u003ctd>Кіші жүздің Ресей бодандығын қабылдауы\u003c/td>\u003c/tr>\u003ctr>\u003cth>1837–1847\u003c/th>\u003ctd>Кенесары көтерілісі\u003c/td>\u003c/tr>\n\u003ctr>\u003cth>1917\u003c/th>\u003ctd>Алаш Орда\u003c/td>\u003c/tr>\u003ctr>\u003cth>1931–1933\u003c/th>\u003ctd>Ашаршылық\u003c/td>\u003c/tr>\u003ctr>\u003cth>1954\u003c/th>\u003ctd>Тың игеру\u003c/td>\u003c/tr>\n\u003ctr>\u003cth>1986\u003c/th>\u003ctd>Желтоқсан оқиғасы\u003c/td>\u003c/tr>\u003ctr>\u003cth>16.12.1991\u003c/th>\u003ctd>Тәуелсіздік\u003c/td>\u003c/tr>\u003c/table>"],["Хандар мен заңдар","\u003cp>Қасым хан — «Қасқа жолы», Есім хан — «Ескі жолы», Тәуке хан — «Жеті жарғы».\u003c/p>\n\u003cp class=\"tip\">Есте сақтау тәсілі: хандарды хронология бойынша ретімен айтыңыз (Қасым → Есім → Тәуке). Заңдар да осы ретпен шыққан.\u003c/p>"]],"whist":[["Негізгі хронология","\u003ctable class=\"mini\">\u003ctr>\u003cth>476\u003c/th>\u003ctd>Батыс Рим империясының құлауы\u003c/td>\u003c/tr>\n\u003ctr>\u003cth>1096\u003c/th>\u003ctd>I крест жорығы\u003c/td>\u003c/tr>\u003ctr>\u003cth>1215\u003c/th>\u003ctd>Magna Carta\u003c/td>\u003c/tr>\u003ctr>\u003cth>1453\u003c/th>\u003ctd>Константинопольдің құлауы\u003c/td>\u003c/tr>\n\u003ctr>\u003cth>1492\u003c/th>\u003ctd>Колумб Америкаға жетті\u003c/td>\u003c/tr>\u003ctr>\u003cth>1517\u003c/th>\u003ctd>Реформация\u003c/td>\u003c/tr>\u003ctr>\u003cth>1776\u003c/th>\u003ctd>АҚШ Тәуелсіздік декларациясы\u003c/td>\u003c/tr>\n\u003ctr>\u003cth>1789\u003c/th>\u003ctd>Ұлы француз революциясы\u003c/td>\u003c/tr>\u003ctr>\u003cth>1914–1918\u003c/th>\u003ctd>I дүниежүзілік соғыс\u003c/td>\u003c/tr>\n\u003ctr>\u003cth>1939–1945\u003c/th>\u003ctd>II дүниежүзілік соғыс\u003c/td>\u003c/tr>\u003ctr>\u003cth>1945\u003c/th>\u003ctd>БҰҰ\u003c/td>\u003c/tr>\u003ctr>\u003cth>1989\u003c/th>\u003ctd>Берлин қабырғасының құлауы\u003c/td>\u003c/tr>\u003c/table>"]],"chem":[["Зат мөлшері","\u003cp>\\(n = \\dfrac{m}{M} = \\dfrac{V}{V_m} = \\dfrac{N}{N_A}\\), мұндағы \\(V_m = 22{,}4\\) л/моль (қ.ж.), \\(N_A = 6{,}02\\cdot10^{23}\\) моль⁻¹.\u003c/p>"],["Ерітінділер","\u003cp>Массалық үлес: \\(\\omega = \\dfrac{m(\\text{зат})}{m(\\text{ерітінді})}\\cdot100\\%\\). Ерітіндінің массасы = еріген заттың массасы + еріткіштің массасы.\u003c/p>\n\u003cp>pH &lt; 7 — қышқылдық орта, pH = 7 — бейтарап, pH &gt; 7 — сілтілік.\u003c/p>"],["Тотығу дәрежесі","\u003cp>Молекуладағы барлық тотығу дәрежелерінің қосындысы 0-ге тең. Әдетте H = +1, O = −2, сілтілік металдар = +1.\u003c/p>"],["Көмірсутектер","\u003cp>Алкан \\(\\mathrm{C_nH_{2n+2}}\\) · алкен \\(\\mathrm{C_nH_{2n}}\\) · алкин \\(\\mathrm{C_nH_{2n-2}}\\) · арен \\(\\mathrm{C_nH_{2n-6}}\\).\u003c/p>"]],"bio":[["Генетика","\u003cp>Мендельдің I заңы: AA × aa → бәрі Aa. II заңы: Aa × Aa → фенотип бойынша 3 : 1, генотип бойынша 1 : 2 : 1. III заңы (дигибрид): 9 : 3 : 3 : 1.\u003c/p>\n\u003cp>Талдаушы будандастыру: Aa × aa → 1 : 1.\u003c/p>"],["Нуклеин қышқылдары","\u003cp>ДНҚ: А–Т, Г–Ц. РНҚ: А–У, Г–Ц. Чаргафф ережесі: А = Т, Г = Ц.\u003c/p>\n\u003cp>Бір амин қышқылын 3 нуклеотид (кодон) кодтайды.\u003c/p>"],["Органоидтар","\u003ctable class=\"mini\">\u003ctr>\u003cth>Митохондрия\u003c/th>\u003ctd>АТФ синтезі\u003c/td>\u003c/tr>\u003ctr>\u003cth>Хлоропласт\u003c/th>\u003ctd>фотосинтез\u003c/td>\u003c/tr>\n\u003ctr>\u003cth>Рибосома\u003c/th>\u003ctd>ақуыз синтезі\u003c/td>\u003c/tr>\u003ctr>\u003cth>Лизосома\u003c/th>\u003ctd>жасушаішілік ас қорыту\u003c/td>\u003c/tr>\u003ctr>\u003cth>Гольджи аппараты\u003c/th>\u003ctd>заттарды жинақтау және тасымалдау\u003c/td>\u003c/tr>\u003c/table>"]],"geo":[["Уақыт және координаттар","\u003cp>15° бойлық = 1 сағат, 1° бойлық = 4 минут. Шығысқа қарай уақыт озады.\u003c/p>\n\u003cp>Ендік: экватордан полюстерге дейін 0°–90°. Бойлық: Гринвичтен бастап 0°–180° ш.б./б.б.\u003c/p>"],["Атмосфера","\u003cp>Тропосфераның орташа температуралық градиенті: әр 1 км-де −6 °C. Атмосфералық қысым биіктеген сайын әр 100 м-де шамамен 10 мм сын. бағ.-қа төмендейді.\u003c/p>"],["Қазақстанның рекордтары","\u003cp>Ең биік нүктесі — Хан Тәңірі (≈ 6995 м). Ең төменгі нүктесі — Қарақия ойысы (−132 м). Ең ұзын өзені (Қазақстан аумағы бойынша) — Ертіс.\u003c/p>"]],"inf":[["Санау жүйелері","\u003cp>Екілік → ондық: \\(\\sum a_k 2^k\\). Ондық → екілік: санды 2-ге қатар бөліп, қалдықтарды кері ретпен жазамыз.\u003c/p>"],["Ақпарат көлемі","\u003cp>\\(N = 2^i\\) (N таңбадан тұратын әліпбиде бір таңбаның салмағы i бит). Мәтіннің көлемі: \\(I = K\\cdot i\\).\u003c/p>\n\u003cp>1 байт = 8 бит; 1 Кбайт = 1024 байт; 1 Мбайт = 1024 Кбайт.\u003c/p>"],["Python негіздері","\u003cp>\u003ccode>//\u003c/code> — бүтін бөлу, \u003ccode>%\u003c/code> — қалдық, \u003ccode>**\u003c/code> — дәреже. \u003ccode>range(a, b)\u003c/code> — a-дан b−1-ге дейінгі сандар.\u003c/p>\n\u003cp>Тізім индексі 0-ден басталады, \u003ccode>a[-1]\u003c/code> — соңғы элемент.\u003c/p>"]],"eng":[["Tenses","\u003ctable class=\"mini\">\u003ctr>\u003cth>Present Simple\u003c/th>\u003ctd>V / V-s · every day, usually\u003c/td>\u003c/tr>\n\u003ctr>\u003cth>Present Perfect\u003c/th>\u003ctd>have/has + V3 · since, for, ever, already\u003c/td>\u003c/tr>\n\u003ctr>\u003cth>Past Simple\u003c/th>\u003ctd>V2 · yesterday, ago, in 2020\u003c/td>\u003c/tr>\n\u003ctr>\u003cth>Past Perfect\u003c/th>\u003ctd>had + V3 · by the time, before\u003c/td>\u003c/tr>\u003c/table>"],["Conditionals","\u003cp>\u003cb>0\u003c/b>: If + Present, Present (жалпы шындық). \u003cb>1\u003c/b>: If + Present, will + V (нақты болашақ). \u003cb>2\u003c/b>: If + Past, would + V (шын емес осы шақ). \u003cb>3\u003c/b>: If + had V3, would have V3 (шын емес өткен шақ).\u003c/p>"],["Passive Voice","\u003cp>be + V3: is made, was sent, has been built, will be done.\u003c/p>"]]}}</script>
+<script>
+(() => {
+'use strict';
+const D = JSON.parse(document.getElementById('bank').textContent);
+const SUBJ = Object.fromEntries(D.subjects.map(s => [s.id, s]));
+let QS = [];
+let QBY = {};
+const LET = ['A', 'B', 'C', 'D', 'E', 'F'];
+const TYPE_LABEL = { single: 'Бір жауап', multi: 'Бір немесе бірнеше жауап', match: 'Сәйкестендіру' };
+const main = document.getElementById('main');
+
+/* ---------- helpers ---------- */
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'html') e.innerHTML = v;            // only for the site's own bank content
+    else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat(Infinity)) {
+    if (c == null || c === false) continue;
+    e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  return e;
+}
+const range = n => Array.from({ length: n }, (_, i) => i);
+function shuffle(a) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const lvl = p => p >= 75 ? 'ok' : p >= 50 ? 'mid' : 'low';
+const fmtDate = t => { try { return new Date(t).toLocaleDateString('kk-KZ', { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (e) { return ''; } };
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 2200); }
+
+const texQueue = new Set();
+function typeset(node) {
+  if (window.__texReady && window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([node]).catch(() => {});
+  else texQueue.add(node);
+}
+window.__texFlush = () => { texQueue.forEach(n => { if (n.isConnected) typeset(n); }); texQueue.clear(); };
+
+function groupCtx(list) {
+  const out = [], seen = new Set();
+  list.forEach(q => {
+    if (!q.ctx) { out.push(q); return; }
+    if (seen.has(q.ctx)) return;
+    seen.add(q.ctx);
+    list.filter(x => x.ctx === q.ctx).forEach(x => out.push(x));
+  });
+  return out;
+}
+const maxPts = q => q.type === 'single' ? 1 : 2;
+function initAns(q) { return q.type === 'single' ? null : q.type === 'multi' ? [] : q.left.map(() => null); }
+function mkRec(q) {
+  const r = { id: q.id, pres: q.type === 'match' ? { r: shuffle(range(q.right.length)) } : { o: shuffle(range(q.opts.length)) }, ans: initAns(q) };
+  return bindQ(r);
+}
+function bindQ(r) { Object.defineProperty(r, 'q', { value: QBY[r.id], enumerable: false, configurable: true }); return r; }
+function hasAnswer(r) {
+  if (r.q.type === 'single') return r.ans != null;
+  if (r.q.type === 'multi') return r.ans.length > 0;
+  return r.ans.some(v => v != null);
+}
+function scoreQ(q, a) {
+  if (q.type === 'single') return a === q.ans ? 1 : 0;
+  if (q.type === 'multi') {
+    if (!a.length) return 0;
+    const sel = new Set(a), cor = new Set(q.ans); let err = 0;
+    sel.forEach(x => { if (!cor.has(x)) err++; });
+    cor.forEach(x => { if (!sel.has(x)) err++; });
+    return err === 0 ? 2 : err === 1 ? 1 : 0;
+  }
+  let c = 0; q.ans.forEach((v, i) => { if (a[i] === v) c++; });
+  return c === q.ans.length ? 2 : c >= 1 ? 1 : 0;
+}
+
+/* ---------- student state ---------- */
+const LKEY = 'ubt-prep-v1', SKEY = 'ubt-sim-v1';
+const blank = () => ({ name: '', cls: '', attempts: [], wrong: {}, stats: {}, updatedAt: 0 });
+let S = blank();
+function loadState() { S = blank(); try { const raw = localStorage.getItem(stateKey()); if (raw) S = Object.assign(blank(), JSON.parse(raw)); } catch (e) {} if (SESSION) { S.name = SESSION.name; S.cls = SESSION.cls; } }
+function saveLocal() { try { localStorage.setItem(stateKey(), JSON.stringify(S)); } catch (e) {} }
+
+function recordAnswer(q, pts) {
+  const st = (S.stats[q.subj] = S.stats[q.subj] || {});
+  const t = (st[q.topic] = st[q.topic] || [0, 0]);
+  t[0] += pts; t[1] += maxPts(q);
+  if (pts < maxPts(q)) S.wrong[q.id] = 1; else delete S.wrong[q.id];
+  S.updatedAt = Date.now(); saveLocal(); schedulePush();
+}
+function subjAcc(stats, sid) {
+  const st = stats && stats[sid]; if (!st) return null;
+  let a = 0, b = 0; Object.values(st).forEach(([x, y]) => { a += x; b += y; });
+  return b ? { a, b, p: pct(a, b) } : null;
+}
+function totalAcc(stats) {
+  let a = 0, b = 0;
+  Object.values(stats || {}).forEach(st => Object.values(st).forEach(([x, y]) => { a += x; b += y; }));
+  return { a, b, p: pct(a, b) };
+}
+const wrongIn = sid => Object.keys(S.wrong).filter(id => QBY[id] && QBY[id].subj === sid);
+function pushAttempt(a) { S.attempts.push(a); if (S.attempts.length > 80) S.attempts = S.attempts.slice(-80); persist(); }
+
+/* ---------- accounts, progress sync and results (Google Apps Script) ---------- */
+const CFG = window.UBT_CONFIG || {};
+const API = String(CFG.sheetUrl || '').trim();
+const AUTH = !!API;
+const SESS_KEY = 'ubt-session-v1', OKEY = 'ubt-outbox-v1';
+let SESSION = null;
+try { SESSION = AUTH ? JSON.parse(localStorage.getItem(SESS_KEY) || 'null') : null; } catch (e) { SESSION = null; }
+const sync = { status: AUTH ? 'synced' : 'local' };
+function stateKey() { return SESSION ? LKEY + ':' + SESSION.login : LKEY; }
+function simKey() { return SESSION ? SKEY + ':' + SESSION.login : SKEY; }
+function saveSession() { try { if (SESSION) localStorage.setItem(SESS_KEY, JSON.stringify(SESSION)); else localStorage.removeItem(SESS_KEY); } catch (e) {} }
+
+// Body is a plain string, so the browser sends text/plain: a "simple" request with no CORS preflight.
+async function api(action, payload) {
+  const res = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ action }, payload || {})) });
+  if (!res.ok) throw new Error('http ' + res.status);
+  return res.json();
+}
+
+let saving = false, saveAgain = false, saveTimer = null;
+function toState() { return { attempts: S.attempts.slice(-40), wrong: S.wrong, stats: S.stats, updatedAt: S.updatedAt }; }
+function schedulePush() { if (!AUTH || !SESSION) return; clearTimeout(saveTimer); saveTimer = setTimeout(pushState, 2000); }
+async function pushState() {
+  clearTimeout(saveTimer);
+  if (!AUTH || !SESSION) return;
+  if (saving) { saveAgain = true; return; }
+  saving = true;
+  let expired = false;
+  try {
+    const r = await api('save', { token: SESSION.token, state: toState() });
+    if (r.ok) sync.status = 'synced';
+    else if (r.error === 'bad_token') expired = true;
+    else sync.status = 'error';
+  } catch (e) { sync.status = 'error'; }
+  saving = false;
+  if (expired) { logout(true); return; }
+  renderStatus();
+  if (saveAgain) { saveAgain = false; pushState(); }
+}
+function persist() { S.updatedAt = Date.now(); saveLocal(); pushState(); }
+
+function outbox() { try { return JSON.parse(localStorage.getItem(OKEY) || '[]'); } catch (e) { return []; } }
+function setOutbox(a) { try { localStorage.setItem(OKEY, JSON.stringify(a.slice(-50))); } catch (e) {} }
+let flushing = false;
+async function flush() {
+  if (!AUTH || flushing) return;
+  flushing = true;
+  while (outbox().length) {
+    try {
+      await api('result', outbox()[0]);           // a refused row (e.g. old token) is dropped, not retried forever
+      const cur = outbox(); cur.shift(); setOutbox(cur);
+    } catch (e) { sync.status = 'error'; break; }
+  }
+  flushing = false; renderStatus();
+}
+window.addEventListener('online', () => { flush(); pushState(); });
+function sendResult(row) {
+  if (!AUTH || !SESSION) return;
+  const box = outbox(); box.push(Object.assign({ token: SESSION.token }, row)); setOutbox(box); flush();
+}
+
+function renderStatus() {
+  const s = document.getElementById('status');
+  const txt = { synced: 'Сақталды', local: 'Осы құрылғыда', error: 'Желі жоқ' }[sync.status];
+  const tip = {
+    synced: 'Прогресіңіз бен нәтижелеріңіз мұғалімнің кестесінде сақталады.',
+    local: 'Нәтиже тек осы браузерде сақталады.',
+    error: 'Интернет жоқ. Нәтиже осы құрылғыда сақталды, байланыс қалпына келгенде жіберіледі.'
+  }[sync.status];
+  s.dataset.s = sync.status; s.title = tip; s.lastElementChild.textContent = txt;
+  const out = AUTH && !SESSION;
+  s.hidden = out;
+  document.getElementById('nav').hidden = out;
+  const who = document.getElementById('who');
+  who.hidden = !SESSION; who.textContent = SESSION ? SESSION.name + (SESSION.cls ? ' · ' + SESSION.cls : '') : '';
+}
+
+function applySession(r) {
+  SESSION = { token: r.token || (SESSION && SESSION.token), login: r.login, name: r.name, cls: r.cls };
+  saveSession();
+}
+function mergeState(st) {
+  if (st && (st.updatedAt || 0) > (S.updatedAt || 0)) {
+    S = Object.assign(blank(), { attempts: st.attempts || [], wrong: st.wrong || {}, stats: st.stats || {}, updatedAt: st.updatedAt });
+    S.name = SESSION.name; S.cls = SESSION.cls; saveLocal();
+    if (currentView === 'home') route();
+  } else if ((S.updatedAt || 0) > ((st && st.updatedAt) || 0)) {
+    pushState();
+  }
+}
+function logout(expired) {
+  const login = SESSION && SESSION.login;
+  clearInterval(simTick); clearTimeout(saveTimer);
+  try { if (login) { localStorage.removeItem(LKEY + ':' + login); localStorage.removeItem(SKEY + ':' + login); } } catch (e) {}
+  SESSION = null; saveSession(); S = blank(); SIM = null;
+  sync.status = 'synced';
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  showAuth(expired ? 'Кіру мерзімі аяқталды. Қайта кіріңіз.' : '');
+}
+function logoutButton() {
+  const wrap = el('span', { style: 'display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap' });
+  const b = el('button', { class: 'btn ghost sm', type: 'button' }, 'Шығу');
+  b.addEventListener('click', async () => {
+    b.disabled = true; b.textContent = 'Сақталуда…';
+    await pushState();
+    if (sync.status === 'error' || outbox().length) {
+      wrap.replaceChildren(el('span', { class: 'note' }, 'Соңғы нәтижелер әлі жіберілмеді.'),
+        el('button', { class: 'btn danger sm', type: 'button', onclick: () => logout() }, 'Бәрібір шығу'));
+      return;
+    }
+    logout();
+  });
+  wrap.append(b);
+  return wrap;
+}
+
+const AUTH_ERR = {
+  bad_code: 'Сынып коды қате. Кодты мұғаліміңізден сұраңыз.',
+  login_taken: 'Бұл логин бос емес. Басқа логин ойлап табыңыз.',
+  bad_login: 'Логин 3–20 таңбадан тұрсын: латын әріптері (a–z), цифрлар, нүкте немесе «_».',
+  bad_password: 'Құпиясөз кемінде 6 таңбадан тұрсын.',
+  bad_name: 'Аты-жөніңізді толық жазыңыз.',
+  bad_class: 'Сыныпты жазыңыз, мысалы 11А.',
+  wrong: 'Логин немесе құпиясөз қате.',
+  busy: 'Сервер бос емес. Бірнеше секундтан кейін қайталаңыз.',
+  server: 'Серверде қате шықты. Сәл кейін қайталаңыз.',
+  network: 'Серверге қосылу мүмкін болмады. Интернетті тексеріп, қайталаңыз.'
+};
+let authMode = 'login';
+function showAuth(msg) {
+  currentView = 'auth';
+  renderStatus();
+  main.innerHTML = '';
+  const card = el('div', { class: 'card' });
+  const field = (id, label, attrs, full) => {
+    const inp = el('input', Object.assign({ class: 'in', id }, attrs));
+    return { inp, node: el('label', { class: 'f' + (full ? ' full' : '') }, label, inp) };
+  };
+  const draw = () => {
+    const reg = authMode === 'register';
+    const err = el('div', { class: 'err full', role: 'alert' }, msg || '');
+    msg = '';
+    const login = field('au-login', 'Логин', { autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', maxlength: '20', placeholder: reg ? 'мысалы: aigerim.s' : '' }, !reg);
+    const pass = field('au-pass', 'Құпиясөз', { type: 'password', autocomplete: reg ? 'new-password' : 'current-password', maxlength: '100' }, !reg);
+    const fields = [];
+    let name, cls, code, pass2;
+    if (reg) {
+      name = field('au-name', 'Аты-жөні', { autocomplete: 'name', maxlength: '60', placeholder: 'Айгерім Серікова' }, true);
+      cls = field('au-cls', 'Сынып', { maxlength: '8', placeholder: '11А' });
+      code = field('au-code', 'Сынып коды', { maxlength: '20', autocapitalize: 'characters', placeholder: 'мұғалімнен сұраңыз' });
+      pass2 = field('au-pass2', 'Құпиясөзді қайталаңыз', { type: 'password', autocomplete: 'new-password', maxlength: '100' });
+      fields.push(name.node, cls.node, code.node, login.node, pass.node, pass2.node);
+    } else fields.push(login.node, pass.node);
+    const submit = el('button', { class: 'btn primary', type: 'submit' }, reg ? 'Тіркелу' : 'Кіру');
+    const form = el('form', { class: 'auth-form', novalidate: true }, fields, err,
+      el('div', { class: 'full', style: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap' }, submit,
+        reg ? null : el('span', { class: 'note' }, 'Құпиясөзді ұмытсаңыз, мұғаліміңізге айтыңыз. Ол уақытша құпиясөз береді.')));
+    form.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      err.textContent = '';
+      const lg = login.inp.value.trim().toLowerCase(), pw = pass.inp.value;
+      let payload;
+      if (reg) {
+        if (name.inp.value.trim().length < 2) { err.textContent = AUTH_ERR.bad_name; name.inp.focus(); return; }
+        if (!cls.inp.value.trim()) { err.textContent = AUTH_ERR.bad_class; cls.inp.focus(); return; }
+        if (!/^[a-z0-9_.]{3,20}$/.test(lg)) { err.textContent = AUTH_ERR.bad_login; login.inp.focus(); return; }
+        if (pw.length < 6) { err.textContent = AUTH_ERR.bad_password; pass.inp.focus(); return; }
+        if (pw !== pass2.inp.value) { err.textContent = 'Құпиясөздер сәйкес келмейді.'; pass2.inp.focus(); return; }
+        payload = { login: lg, password: pw, name: name.inp.value.trim(), cls: cls.inp.value.trim(), code: code.inp.value.trim() };
+      } else {
+        if (!lg || !pw) { err.textContent = 'Логин мен құпиясөзді жазыңыз.'; return; }
+        payload = { login: lg, password: pw };
+      }
+      submit.disabled = true; submit.textContent = 'Күте тұрыңыз…';
+      let r;
+      try { r = await api(reg ? 'register' : 'login', payload); } catch (e) { r = { ok: false, error: 'network' }; }
+      submit.disabled = false; submit.textContent = reg ? 'Тіркелу' : 'Кіру';
+      if (!r.ok) { err.textContent = AUTH_ERR[r.error] || AUTH_ERR.server; return; }
+      applySession(r); loadState(); mergeState(r.state); loadSim();
+      sync.status = 'synced';
+      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+      route(); flush();
+      toast(reg ? 'Тіркелдіңіз. Сәттілік!' : 'Қош келдіңіз, ' + r.name + '!');
+    });
+    card.replaceChildren(
+      el('div', { class: 'auth-tabs', role: 'tablist' },
+        el('button', { type: 'button', role: 'tab', 'aria-selected': String(!reg), onclick: () => { authMode = 'login'; draw(); } }, 'Кіру'),
+        el('button', { type: 'button', role: 'tab', 'aria-selected': String(reg), onclick: () => { authMode = 'register'; draw(); } }, 'Тіркелу')),
+      form);
+    setTimeout(() => { const f = reg ? name.inp : login.inp; f && f.focus(); }, 0);
+  };
+  draw();
+  main.append(el('section', { class: 'intro' },
+    el('div', {},
+      el('div', { class: 'eyebrow' }, 'Ұлттық бірыңғай тестілеу'),
+      el('h1', { style: 'margin-top:8px' }, 'ҰБТ-ға пән бойынша дайындық'),
+      el('p', { class: 'lead' }, 'Сабақ жүргізетін мұғаліміңізден сынып кодын алып, бір рет тіркеліңіз. Прогресіңіз сақталады, сондықтан кез келген құрылғыдан кіріп жалғастыра аласыз.'),
+      el('div', { class: 'format', 'aria-label': 'ҰБТ форматы' },
+        el('div', {}, el('b', {}, '5'), el('span', {}, 'пән')),
+        el('div', {}, el('b', {}, '120'), el('span', {}, 'сұрақ')),
+        el('div', {}, el('b', {}, '140'), el('span', {}, 'балл')),
+        el('div', {}, el('b', {}, '240'), el('span', {}, 'минут')))),
+    card));
+}
+
+async function boot() {
+  if (AUTH && !SESSION) { showAuth(); return; }
+  loadState(); loadSim(); route();
+  if (!AUTH) return;
+  flush();
+  try {
+    const r = await api('me', { token: SESSION.token });
+    if (!r.ok) { if (r.error === 'bad_token') logout(true); return; }
+    applySession(r); S.name = r.name; S.cls = r.cls; saveLocal(); renderStatus();
+    mergeState(r.state);
+  } catch (e) { sync.status = 'error'; renderStatus(); }
+}
+
+/* ---------- question rendering ---------- */
+function letterOf(r, origIdx) { return LET[(r.pres.o || r.pres.r).indexOf(origIdx)]; }
+function renderQ(r, mode, onChange, num) {
+  const q = r.q, review = mode === 'review';
+  const box = el('article', { class: 'q' });
+  if (q.ctx) box.append(el('details', { class: 'ctx', open: true }, el('summary', {}, 'Мәтін / жағдаят'), el('div', { class: 'ctx-body', html: D.contexts[q.ctx] })));
+  box.append(el('div', { class: 'q-meta' },
+    num != null ? el('span', { class: 'q-num' }, '№ ' + num) : null,
+    el('span', { class: 'code' }, SUBJ[q.subj].short), el('span', {}, q.topic),
+    el('span', { class: 'q-kind' }, TYPE_LABEL[q.type] + ' · ' + maxPts(q) + ' балл')));
+  box.append(el('div', { class: 'q-text', html: q.q }));
+  if (q.type === 'multi' && !review) box.append(el('div', { class: 'hint' }, 'Дұрыс жауап біреу немесе бірнешеу болуы мүмкін. Бір қате үшін 1 балл кемиді.'));
+
+  if (q.type !== 'match') {
+    const list = el('div', { class: 'opts', role: 'group' });
+    r.pres.o.forEach((oi, pos) => {
+      const sel = q.type === 'single' ? r.ans === oi : r.ans.includes(oi);
+      const cor = q.type === 'single' ? q.ans === oi : q.ans.includes(oi);
+      let cls = 'opt' + (sel ? ' sel' : '');
+      if (review) { if (cor) cls += ' right'; if (sel && !cor) cls += ' wrong'; if (cor && !sel) cls += ' missed'; }
+      const b = el('button', { class: cls, type: 'button', 'aria-pressed': String(sel), disabled: review },
+        el('span', { class: 'bub' }, LET[pos]), el('span', { class: 'opt-t', html: q.opts[oi] }));
+      if (!review) b.addEventListener('click', () => {
+        if (q.type === 'single') {
+          r.ans = oi;
+          list.querySelectorAll('.opt').forEach(x => { x.classList.remove('sel'); x.setAttribute('aria-pressed', 'false'); });
+          b.classList.add('sel'); b.setAttribute('aria-pressed', 'true');
+        } else {
+          const k = r.ans.indexOf(oi); if (k >= 0) r.ans.splice(k, 1); else r.ans.push(oi);
+          const s = r.ans.includes(oi); b.classList.toggle('sel', s); b.setAttribute('aria-pressed', String(s));
+        }
+        onChange && onChange();
+      });
+      list.append(b);
+    });
+    box.append(list);
+  } else {
+    const left = el('ol', { class: 'm-left' }, q.left.map((t, i) => el('li', {}, el('span', { class: 'm-n' }, (i + 1) + ')'), el('span', { class: 'opt-t', html: t }))));
+    const right = el('ul', { class: 'm-right' }, r.pres.r.map((ri, pos) => el('li', {}, el('span', { class: 'bub sm' }, LET[pos]), el('span', { class: 'opt-t', html: q.right[ri] }))));
+    const grid = el('table', { class: 'm-grid', role: 'grid' },
+      el('tr', {}, el('th', {}), r.pres.r.map((_, pos) => el('th', {}, LET[pos]))),
+      q.left.map((_, i) => el('tr', {}, el('th', {}, String(i + 1)), r.pres.r.map((ri, pos) => {
+        const sel = r.ans[i] === ri, cor = q.ans[i] === ri;
+        let cls = 'cell' + (sel ? ' sel' : '');
+        if (review) { if (cor) cls += ' right'; if (sel && !cor) cls += ' wrong'; }
+        const c = el('button', { class: cls, type: 'button', 'aria-label': (i + 1) + ' → ' + LET[pos], 'aria-pressed': String(sel), disabled: review });
+        if (!review) c.addEventListener('click', () => {
+          r.ans[i] = r.ans[i] === ri ? null : ri;
+          c.closest('tr').querySelectorAll('.cell').forEach(x => { x.classList.remove('sel'); x.setAttribute('aria-pressed', 'false'); });
+          if (r.ans[i] === ri) { c.classList.add('sel'); c.setAttribute('aria-pressed', 'true'); }
+          onChange && onChange();
+        });
+        return el('td', {}, c);
+      }))));
+    box.append(el('div', { class: 'm-wrap' }, left, right));
+    box.append(el('div', { class: 'hint' }, 'Әр жолда біреуін белгілеңіз (жауап парағындағыдай):'), el('div', { class: 'scroll' }, grid));
+  }
+  return box;
+}
+function answerText(r) {
+  const q = r.q;
+  if (q.type === 'single') return letterOf(r, q.ans);
+  if (q.type === 'multi') return q.ans.map(i => letterOf(r, i)).sort().join(', ');
+  return q.ans.map((v, i) => (i + 1) + ' → ' + letterOf(r, v)).join('; ');
+}
+function feedback(r) {
+  const pts = r.pts, max = maxPts(r.q), ok = pts === max, part = pts > 0 && !ok;
+  return el('div', { class: 'fb ' + (ok ? 'ok' : part ? 'part' : 'bad') },
+    el('div', { class: 'fb-h' }, ok ? 'Дұрыс · ' + pts + ' балл' : part ? 'Жартылай дұрыс · ' + pts + '/' + max + ' балл' : 'Қате · 0 балл'),
+    ok ? null : el('div', { class: 'fb-ans' }, 'Дұрыс жауап: ', el('b', {}, answerText(r))),
+    el('div', { class: 'fb-ex', html: r.q.ex }));
+}
+
+/* ---------- name gate ---------- */
+function profileForm(onSave, heading) {
+  const form = el('form', { class: 'form' });
+  const nm = el('input', { class: 'in', id: 'st-name', autocomplete: 'name', required: true, maxlength: '60', placeholder: 'Мысалы: Айгерім Серікова' });
+  const cl = el('input', { class: 'in', id: 'st-cls', maxlength: '8', placeholder: '11А' });
+  nm.value = S.name; cl.value = S.cls;
+  form.append(
+    el('label', { class: 'f' }, 'Аты-жөніңіз', nm),
+    el('label', { class: 'f' }, 'Сынып', cl),
+    el('div', { class: 'full actions', style: 'justify-content:flex-start;margin-top:4px' }, el('button', { class: 'btn primary', type: 'submit' }, 'Сақтау')));
+  form.addEventListener('submit', ev => {
+    ev.preventDefault();
+    const n = nm.value.trim(); if (!n) { nm.focus(); return; }
+    S.name = n; S.cls = cl.value.trim().toUpperCase(); persist(); toast('Сақталды');
+    onSave && onSave();
+  });
+  return el('div', { class: 'card me' }, el('h3', {}, heading || 'Оқушы'),
+    el('p', { class: 'note', style: 'margin:4px 0 0' }, 'Нәтижеңіз мұғалімнің кестесінде осы атпен көрінеді.'), form);
+}
+function nameGate(host, then) {
+  if (S.name || AUTH) { then(); return; }
+  host.innerHTML = '';
+  host.append(profileForm(then, 'Бастамас бұрын атыңызды жазыңыз'));
+  setTimeout(() => { const i = document.getElementById('st-name'); i && i.focus(); }, 0);
+}
+
+/* ---------- practice runner ---------- */
+function runPractice(host, ids, label, subjId) {
+  const recs = groupCtx(ids.map(id => QBY[id])).map(mkRec);
+  let i = 0, saved = false;
+  const draw = () => {
+    host.innerHTML = '';
+    if (i >= recs.length) { host.append(practiceSummary()); typeset(host); host.scrollIntoView({ block: 'start' }); return; }
+    const r = recs[i];
+    const got = recs.reduce((s, x) => s + (x.checked ? x.pts : 0), 0);
+    host.append(el('div', { class: 'run-top' },
+      el('span', { class: 'mono' }, (i + 1) + ' / ' + recs.length),
+      el('div', { class: 'prog' }, el('i', { style: 'width:' + (i / recs.length * 100) + '%' })),
+      el('span', { class: 'mono muted' }, got + ' балл')));
+    let check;
+    host.append(renderQ(r, r.checked ? 'review' : 'answer', () => { if (check) check.disabled = !hasAnswer(r); }));
+    if (r.checked) host.append(feedback(r));
+    const act = el('div', { class: 'actions' });
+    if (!r.checked) {
+      check = el('button', { class: 'btn primary', type: 'button', disabled: !hasAnswer(r), onclick: () => grade(r) }, 'Тексеру');
+      act.append(el('button', { class: 'btn ghost', type: 'button', onclick: () => grade(r) }, 'Білмеймін, шешімін көрсет'), check);
+    } else {
+      act.append(el('button', { class: 'btn primary', type: 'button', onclick: () => { i++; draw(); } }, i + 1 < recs.length ? 'Келесі сұрақ' : 'Нәтижені көру'));
+    }
+    host.append(act);
+    typeset(host);
+  };
+  const grade = r => { r.pts = scoreQ(r.q, r.ans); r.checked = true; recordAnswer(r.q, r.pts); draw(); };
+  const practiceSummary = () => {
+    const done = recs.filter(r => r.checked);
+    const pts = done.reduce((s, r) => s + r.pts, 0), max = done.reduce((s, r) => s + maxPts(r.q), 0);
+    if (!saved) {
+      saved = true; pushAttempt({ t: Date.now(), m: 'p', s: subjId || 'mix', p: pts, x: max, n: done.length });
+      const tp = {}; done.forEach(r => { const t = (tp[r.q.topic] = tp[r.q.topic] || [0, 0]); t[0] += r.pts; t[1] += maxPts(r.q); });
+      sendResult({ mode: 'Жаттығу', subject: label, pts, max, scaled: '', details: Object.entries(tp).map(([k, [a, b]]) => k + ' ' + a + '/' + b).join('; ') });
+    }
+    const byTopic = {};
+    done.forEach(r => { const k = SUBJ[r.q.subj].short + ' · ' + r.q.topic; const t = (byTopic[k] = byTopic[k] || [0, 0]); t[0] += r.pts; t[1] += maxPts(r.q); });
+    const wrongIds = done.filter(r => r.pts < maxPts(r.q)).map(r => r.id);
+    const p = pct(pts, max);
+    const txt = resultText(label, pts, max);
+    return el('div', { class: 'stack' },
+      el('div', { class: 'card stack' },
+        el('div', { class: 'eyebrow' }, label + ' · нәтиже'),
+        el('div', { class: 'score' }, el('b', {}, pts), el('span', {}, '/ ' + max + ' балл · ' + p + '%')),
+        el('div', { class: 'bar ' + lvl(p) }, el('i', { style: 'width:' + p + '%' })),
+        el('div', { class: 'rows' }, Object.entries(byTopic).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([k, [a, b]]) =>
+          el('div', { class: 'row' }, el('span', {}, k), el('div', { class: 'bar ' + lvl(pct(a, b)) }, el('i', { style: 'width:' + pct(a, b) + '%' })), el('span', { class: 'mono' }, a + '/' + b))))),
+      el('div', { class: 'actions', style: 'justify-content:flex-start' },
+        wrongIds.length ? el('button', { class: 'btn primary', type: 'button', onclick: () => runPractice(host, wrongIds, 'Қателермен жұмыс', subjId) }, 'Қателерді қайта шешу (' + wrongIds.length + ')') : null,
+        el('button', { class: 'btn', type: 'button', onclick: () => route() }, 'Жаңа жаттығу'),
+        copyButton(txt)));
+  };
+  draw();
+}
+function resultText(label, pts, max) {
+  return 'ҰБТ дайындық | ' + (S.name || 'Оқушы') + (S.cls ? ' (' + S.cls + ')' : '') + ' | ' + label + ': ' + pts + '/' + max + ' (' + pct(pts, max) + '%) | ' + fmtDate(Date.now());
+}
+function copyButton(txt) {
+  const b = el('button', { class: 'btn ghost', type: 'button' }, 'Нәтиже мәтінін көшіру');
+  b.addEventListener('click', () => {
+    const fallback = () => {
+      const ta = el('textarea', { class: 'copy', readonly: true }); ta.value = txt;
+      b.replaceWith(ta); ta.focus(); ta.select(); toast('Мәтінді белгілеп, көшіріңіз');
+    };
+    try { navigator.clipboard.writeText(txt).then(() => toast('Көшірілді. Мұғалімге жіберіңіз.'), fallback); } catch (e) { fallback(); }
+  });
+  return b;
+}
+
+/* ---------- views ---------- */
+let currentView = 'home', simTick = null;
+function setNav(v) {
+  document.querySelectorAll('#nav a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+}
+function route() {
+  clearInterval(simTick);
+  if (AUTH && !SESSION) { showAuth(); return; }
+  const h = location.hash.slice(1);
+  main.innerHTML = '';
+  if (h.startsWith('s-') && SUBJ[h.slice(2)]) { currentView = 'subject'; viewSubject(h.slice(2)); setNav('home'); }
+  else if (h === 'sim') { currentView = 'sim'; viewSim(); setNav('sim'); }
+  else if (h === 'mistakes') { currentView = 'mistakes'; viewMistakes(); setNav('mistakes'); }
+  else { currentView = 'home'; viewHome(); setNav('home'); }
+  typeset(main);
+}
+window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+
+function subjTile(s) {
+  const n = QS.filter(q => q.subj === s.id).length;
+  const acc = subjAcc(S.stats, s.id), w = wrongIn(s.id).length;
+  return el('a', { class: 'tile', href: '#s-' + s.id },
+    el('div', { class: 'tile-top' }, el('span', { class: 'code' }, s.short), w ? el('span', { class: 'flag' }, w + ' қате') : null),
+    el('div', { class: 'tile-name' }, s.name),
+    el('div', { class: 'bar ' + (acc ? lvl(acc.p) : '') }, el('i', { style: 'width:' + (acc ? acc.p : 0) + '%' })),
+    el('div', { class: 'tile-meta' }, el('span', {}, n + ' сұрақ'), el('span', { class: 'mono' }, acc ? acc.p + '%' : 'әлі жоқ')));
+}
+function viewHome() {
+  const tot = totalAcc(S.stats);
+  const answered = Object.values(S.stats).reduce((s, st) => s + Object.values(st).reduce((a, t) => a + t[1], 0), 0);
+  const me = S.name
+    ? el('div', { class: 'card me' },
+        el('div', { style: 'display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap' },
+          el('h3', {}, S.name + (S.cls ? ' · ' + S.cls : '')),
+          AUTH ? logoutButton() : el('button', { class: 'btn ghost sm', type: 'button', onclick: () => { meHost.replaceChildren(profileForm(() => route(), 'Деректерді өзгерту')); } }, 'Өзгерту')),
+        el('div', { class: 'me-stats' },
+          el('div', {}, el('b', {}, tot.b ? tot.p + '%' : '—'), el('span', {}, 'дәлдік')),
+          el('div', {}, el('b', {}, answered), el('span', {}, 'жинаған ұпай мүмкіндігі')),
+          el('div', {}, el('b', {}, Object.keys(S.wrong).length), el('span', {}, 'қате сұрақ'))),
+        el('p', { class: 'note', style: 'margin:12px 0 0' }, AUTH ? 'Логин: ' + (SESSION ? SESSION.login : '') + '. Прогресіңіз сақталады, кез келген құрылғыдан кіріп жалғастыра аласыз.' : 'Нәтиже осы құрылғыда сақталады. Әр тесттен кейін нәтиже мәтінін көшіріп, мұғалімге жібере аласыз.'))
+    : profileForm(() => route(), 'Оқушы');
+  const meHost = el('div', {}, me);
+  main.append(
+    el('section', { class: 'intro' },
+      el('div', {},
+        el('div', { class: 'eyebrow' }, 'Ұлттық бірыңғай тестілеу'),
+        el('h1', { style: 'margin-top:8px' }, 'ҰБТ-ға пән бойынша дайындық'),
+        el('p', { class: 'lead' }, 'Тақырып бойынша жаттығыңыз, қысқаша теорияны қайталаңыз және нақты форматтағы симуляцияны тапсырыңыз. Әр жауаптан кейін толық шешімі шығады.'),
+        el('div', { class: 'format', 'aria-label': 'ҰБТ форматы' },
+          el('div', {}, el('b', {}, '5'), el('span', {}, 'пән')),
+          el('div', {}, el('b', {}, '120'), el('span', {}, 'сұрақ')),
+          el('div', {}, el('b', {}, '140'), el('span', {}, 'балл')),
+          el('div', {}, el('b', {}, '240'), el('span', {}, 'минут')))),
+      meHost),
+    el('section', { class: 'section' }, el('div', { class: 'actions-row' },
+      el('a', { class: 'cta', href: '#sim' }, el('span', { class: 'glyph' }, '140'), el('span', {}, el('b', {}, 'ҰБТ симуляциясы'), el('span', {}, 'Таймері бар толық сынақ: 3 міндетті пән және бейіндік пәндер жұбы'))),
+      el('a', { class: 'cta warm', href: '#mistakes' }, el('span', { class: 'glyph' }, Object.keys(S.wrong).length), el('span', {}, el('b', {}, 'Қателермен жұмыс'), el('span', {}, 'Қате жауап берген сұрақтарды толық дұрыс шешкенше қайта шешіңіз'))))),
+    el('section', { class: 'section' }, el('h2', {}, 'Міндетті пәндер'), el('div', { class: 'tiles' }, D.subjects.filter(s => s.kind === 'core').map(subjTile))),
+    el('section', { class: 'section' }, el('h2', {}, 'Бейіндік пәндер'), el('div', { class: 'tiles' }, D.subjects.filter(s => s.kind === 'profile').map(subjTile))));
+}
+
+const subjUI = {};
+function viewSubject(id) {
+  const s = SUBJ[id], qs = QS.filter(q => q.subj === id);
+  const ui = (subjUI[id] = subjUI[id] || { tab: 'practice', topics: new Set(), count: 10 });
+  const topics = [...new Set(qs.map(q => q.topic))];
+  const acc = subjAcc(S.stats, id);
+  const panel = el('div', { class: 'panel' });
+  const tabs = el('div', { class: 'tabs', role: 'tablist' });
+  const tabDefs = [['practice', 'Жаттығу'], ['theory', 'Теория'], ['mist', 'Қателер (' + wrongIn(id).length + ')']];
+  const drawTabs = () => {
+    tabs.replaceChildren(...tabDefs.map(([k, t]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(ui.tab === k), onclick: () => { ui.tab = k; drawTabs(); drawPanel(); } }, t)));
+  };
+  const drawPanel = () => {
+    panel.innerHTML = '';
+    if (ui.tab === 'theory') {
+      const th = D.theory[id] || [];
+      panel.append(th.length ? el('div', { class: 'theory' }, th.map(([t, h]) => el('div', { class: 'card' }, el('h3', {}, t), el('div', { html: h })))) : el('div', { class: 'empty' }, 'Бұл пәнге теория әзірге қосылмаған.'));
+    } else if (ui.tab === 'mist') {
+      const w = wrongIn(id);
+      if (!w.length) panel.append(el('div', { class: 'empty' }, el('b', {}, 'Бұл пән бойынша қате жоқ'), 'Жаттығуда қате жауап берген сұрақтарыңыз осында жиналады.'));
+      else panel.append(el('div', { class: 'stack' },
+        el('div', { class: 'mist' }, el('span', {}, w.length + ' сұрақты әлі толық дұрыс шешкен жоқсыз.'), el('button', { class: 'btn primary', type: 'button', onclick: () => nameGate(panel, () => runPractice(panel, shuffle(w), s.name + ' · қателер', id)) }, 'Қателерді шешу')),
+        el('div', { class: 'mist-list' }, w.map(qid => el('div', { class: 'preview' }, el('span', { class: 'mono' }, QBY[qid].topic + ' · '), stripHtml(QBY[qid].q))))));
+    } else {
+      const chips = el('div', { class: 'chips' });
+      const drawChips = () => chips.replaceChildren(
+        el('button', { class: 'chip', type: 'button', 'aria-pressed': String(ui.topics.size === 0), onclick: () => { ui.topics.clear(); drawChips(); upd(); } }, 'Барлық тақырып'),
+        ...topics.map(t => {
+          const st = S.stats[id] && S.stats[id][t];
+          const dot = st && st[1] ? lvl(pct(st[0], st[1])) : '';
+          return el('button', { class: 'chip', type: 'button', 'aria-pressed': String(ui.topics.has(t)), onclick: () => { ui.topics.has(t) ? ui.topics.delete(t) : ui.topics.add(t); drawChips(); upd(); } },
+            el('span', { class: 'dot ' + dot }), t, el('span', { class: 'mono muted' }, qs.filter(q => q.topic === t).length));
+        }));
+      const seg = el('div', { class: 'seg' });
+      const pool = () => qs.filter(q => !ui.topics.size || ui.topics.has(q.topic));
+      const info = el('span', { class: 'note' });
+      const drawSeg = () => seg.replaceChildren(...[[10, '10'], [20, '20'], [0, 'Барлығы']].map(([v, t]) =>
+        el('button', { type: 'button', 'aria-pressed': String(ui.count === v), onclick: () => { ui.count = v; drawSeg(); upd(); } }, t)));
+      const upd = () => { const n = pool().length, k = ui.count ? Math.min(ui.count, n) : n; info.textContent = 'Таңдалған тақырыптарда ' + n + ' сұрақ бар. Жаттығуда ' + k + ' сұрақ болады.'; };
+      drawChips(); drawSeg(); upd();
+      panel.append(el('div', { class: 'setup' },
+        el('div', { class: 'setup-row' }, el('span', { class: 'eyebrow' }, 'Тақырыптар'), chips),
+        el('div', { class: 'setup-row' }, el('span', { class: 'eyebrow' }, 'Сұрақ саны'), el('div', {}, seg)),
+        el('div', { class: 'mist' }, info, el('button', { class: 'btn primary', type: 'button', onclick: () => {
+          const p = shuffle(pool()).map(q => q.id); const ids = ui.count ? p.slice(0, ui.count) : p;
+          nameGate(panel, () => runPractice(panel, ids, s.name, id));
+        } }, 'Жаттығуды бастау'))));
+    }
+    typeset(panel);
+  };
+  drawTabs(); drawPanel();
+  main.append(
+    el('a', { class: 'crumb', href: '#' }, '← Барлық пәндер'),
+    el('div', { class: 'subj-head' },
+      el('div', { style: 'display:flex;gap:10px;align-items:center' }, el('span', { class: 'code' }, s.short), el('span', { class: 'eyebrow' }, s.kind === 'core' ? 'Міндетті пән' : 'Бейіндік пән')),
+      el('h1', {}, s.name),
+      el('div', { class: 'meta' }, qs.length + ' сұрақ · ' + topics.length + ' тақырып' + (acc ? ' · сіздің дәлдігіңіз ' + acc.p + '%' : ''))),
+    tabs, panel);
+}
+function stripHtml(h) { const d = document.createElement('div'); d.innerHTML = h; const t = d.textContent; return t.length > 140 ? t.slice(0, 140) + '…' : t; }
+
+function viewMistakes() {
+  const host = el('div', { class: 'stack' });
+  const all = Object.keys(S.wrong).filter(id => QBY[id]);
+  main.append(el('div', { class: 'eyebrow' }, 'Қателермен жұмыс'), el('h1', { style: 'margin:8px 0 6px' }, 'Қате кеткен сұрақтар'),
+    el('p', { class: 'note', style: 'margin:0 0 20px;max-width:62ch' }, 'Сұрақ толық дұрыс шешілгенде ғана осы тізімнен шығады. Жартылай дұрыс жауап (мысалы, 2 баллдың 1-і) тізімде қалады.'), host);
+  if (!all.length) { host.append(el('div', { class: 'empty' }, el('b', {}, 'Қате жоқ'), 'Жаттығу немесе симуляция тапсырған сайын қате жауаптарыңыз осында жиналады.')); return; }
+  const by = {}; all.forEach(id => { (by[QBY[id].subj] = by[QBY[id].subj] || []).push(id); });
+  host.append(el('div', { class: 'mist' }, el('b', {}, 'Барлығы: ' + all.length), el('button', { class: 'btn primary', type: 'button', onclick: () => nameGate(host, () => runPractice(host, shuffle(all), 'Барлық қателер')) }, 'Барлығын қатарынан шешу')));
+  D.subjects.filter(s => by[s.id]).forEach(s => {
+    host.append(el('div', { class: 'card mist' },
+      el('div', { style: 'display:flex;gap:10px;align-items:center' }, el('span', { class: 'code' }, s.short), el('b', {}, s.name), el('span', { class: 'mono muted' }, by[s.id].length)),
+      el('button', { class: 'btn sm', type: 'button', onclick: () => nameGate(host, () => runPractice(host, shuffle(by[s.id]), s.name + ' · қателер', s.id)) }, 'Шешу')));
+  });
+}
+
+/* ---------- simulation ---------- */
+const SECTION_RULE = { hist: { thr: 5, of: 20 }, mlit: { thr: 3, of: 10 }, read: { thr: 3, of: 10 } };
+let SIM = null;
+function loadSim() { try { const raw = localStorage.getItem(simKey()); if (raw) { SIM = JSON.parse(raw); SIM.items.forEach(bindQ); if (SIM.items.some(r => !r.q)) SIM = null; } } catch (e) { SIM = null; } }
+function saveSim() { try { if (SIM) localStorage.setItem(simKey(), JSON.stringify(SIM)); else localStorage.removeItem(simKey()); } catch (e) {} }
+function buildSim(pair) {
+  const items = [], secs = [];
+  const add = (subj, list) => { const start = items.length; list.forEach(q => items.push(mkRec(q))); secs.push({ subj, start, end: items.length }); };
+  add('hist', shuffle(QS.filter(q => q.subj === 'hist')).slice(0, 20));
+  add('mlit', groupCtx(shuffle(QS.filter(q => q.subj === 'mlit'))).slice(0, 10));
+  add('read', groupCtx(QS.filter(q => q.subj === 'read')).slice(0, 10));
+  pair.forEach(s => {
+    const all = QS.filter(q => q.subj === s);
+    add(s, [
+      ...shuffle(all.filter(q => q.type === 'single' && !q.ctx)).slice(0, 25),
+      ...groupCtx(all.filter(q => q.ctx)).slice(0, 5),
+      ...shuffle(all.filter(q => q.type === 'match')).slice(0, 5),
+      ...shuffle(all.filter(q => q.type === 'multi')).slice(0, 5)]);
+  });
+  const mins = Math.min(240, items.length * 2);
+  return { pair, items, secs, cur: 0, mins, endAt: Date.now() + mins * 60000, done: false };
+}
+function secThreshold(sec, max) {
+  const rule = SECTION_RULE[sec.subj] || { thr: 5, of: 50 };
+  return Math.ceil(rule.thr * max / rule.of);
+}
+function viewSim() {
+  if (SIM && !SIM.done) { if (Date.now() >= SIM.endAt) finishSim(); else return drawSimRun(); }
+  if (SIM && SIM.done) return drawSimResult();
+  let pick = null;
+  const start = el('button', { class: 'btn primary', type: 'button', disabled: true }, 'Симуляцияны бастау');
+  const pairs = el('div', { class: 'pairs' }, D.pairs.map(p => {
+    const b = el('button', { class: 'pair', type: 'button', 'aria-pressed': 'false' }, el('span', { class: 'bub' }), el('span', {}, SUBJ[p[0]].name + ' – ' + SUBJ[p[1]].name));
+    b.addEventListener('click', () => { pick = p; pairs.querySelectorAll('.pair').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); start.disabled = false; drawFmt(); });
+    return b;
+  }));
+  const fmt = el('div', {});
+  const drawFmt = () => {
+    const rows = [['Қазақстан тарихы', 20, 20, 5], ['Математикалық сауаттылық', 10, 10, 3], ['Оқу сауаттылығы', 10, 10, 3]];
+    if (pick) pick.forEach(s => rows.push([SUBJ[s].name, 40, 50, 5])); else rows.push(['Бейіндік пән 1', 40, 50, 5], ['Бейіндік пән 2', 40, 50, 5]);
+    fmt.replaceChildren(el('div', { class: 'scroll' }, el('table', { class: 'fmt' },
+      el('tr', {}, el('th', {}, 'Пән'), el('th', {}, 'Сұрақ'), el('th', {}, 'Балл'), el('th', {}, 'Шекті балл')),
+      rows.map(r => el('tr', {}, el('td', {}, r[0]), el('td', { class: 'n' }, r[1]), el('td', { class: 'n' }, r[2]), el('td', { class: 'n' }, r[3]))),
+      el('tr', {}, el('td', {}, el('b', {}, 'Барлығы')), el('td', { class: 'n' }, el('b', {}, '120')), el('td', { class: 'n' }, el('b', {}, '140')), el('td', { class: 'n' }, '50')))));
+  };
+  drawFmt();
+  start.addEventListener('click', () => nameGate(host, () => { SIM = buildSim(pick); saveSim(); route(); window.scrollTo(0, 0); }));
+  const host = el('div', { class: 'stack' },
+    el('div', { class: 'eyebrow' }, 'ҰБТ симуляциясы'),
+    el('h1', {}, 'Нақты форматтағы сынақ'),
+    el('p', { class: 'note', style: 'margin:0;max-width:66ch' }, 'Бейіндік пәндер жұбын таңдаңыз. Сұрақтар ҰБТ ретімен беріледі: алдымен бір жауапты сұрақтар, содан кейін мәтінге негізделген, сәйкестендіру және бірнеше жауапты сұрақтар. Тест кезінде жауаптар тексерілмейді. Шешімдер соңында көрсетіледі.'),
+    el('h2', { style: 'margin-top:8px' }, 'Бейіндік пәндер жұбы'), pairs,
+    el('h2', { style: 'margin-top:8px' }, 'Нақты ҰБТ құрылымы'), fmt,
+    el('p', { class: 'note', style: 'margin:0' }, 'Бұл симуляцияда әр пәнге банктегі барлық сұрақ қолданылады, сондықтан бейіндік пәндерде 40-тан аз сұрақ болуы мүмкін. Уақыт әр сұраққа 2 минуттан есептеледі, ал балл 140-қа шаққанда беріледі.'),
+    el('div', { class: 'actions', style: 'justify-content:flex-start' }, start));
+  main.append(host);
+}
+function drawSimRun() {
+  const secOf = idx => SIM.secs.findIndex(s => idx >= s.start && idx < s.end);
+  const clock = el('span', { class: 'clock', 'aria-live': 'off' });
+  const tick = () => {
+    const left = Math.max(0, SIM.endAt - Date.now());
+    const m = Math.floor(left / 60000), sec = Math.floor(left % 60000 / 1000);
+    clock.textContent = String(Math.floor(m / 60)) + ':' + String(m % 60).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+    clock.classList.toggle('warn', left < 5 * 60000);
+    if (left <= 0) { clearInterval(simTick); finishSim(); route(); }
+  };
+  const secsBar = el('div', { class: 'secs', role: 'tablist' });
+  const grid = el('div', { class: 'grid-n' });
+  const body = el('div', {});
+  const finishBox = el('div', {});
+  const draw = () => {
+    const cs = secOf(SIM.cur);
+    secsBar.replaceChildren(...SIM.secs.map((s, k) => {
+      const done = SIM.items.slice(s.start, s.end).filter(hasAnswer).length;
+      return el('button', { class: 'sec', type: 'button', role: 'tab', 'aria-selected': String(k === cs), onclick: () => { SIM.cur = s.start; saveSim(); draw(); } },
+        SUBJ[s.subj].short, el('span', { class: 'mono' }, done + '/' + (s.end - s.start)));
+    }));
+    const s = SIM.secs[cs];
+    grid.replaceChildren(...range(s.end - s.start).map(k => {
+      const idx = s.start + k;
+      return el('button', { class: 'gn' + (hasAnswer(SIM.items[idx]) ? ' done' : '') + (idx === SIM.cur ? ' cur' : ''), type: 'button', 'aria-label': 'Сұрақ ' + (k + 1), onclick: () => { SIM.cur = idx; saveSim(); draw(); } }, k + 1);
+    }));
+    const r = SIM.items[SIM.cur];
+    body.replaceChildren(
+      el('div', { class: 'eyebrow', style: 'margin-bottom:8px' }, SUBJ[s.subj].name),
+      renderQ(r, 'answer', () => { saveSim(); const b = grid.children[SIM.cur - s.start]; if (b) b.classList.toggle('done', hasAnswer(r)); updSecCount(); }, SIM.cur - s.start + 1),
+      el('div', { class: 'actions', style: 'justify-content:space-between' },
+        el('button', { class: 'btn', type: 'button', disabled: SIM.cur === 0, onclick: () => { SIM.cur--; saveSim(); draw(); window.scrollTo(0, 0); } }, '← Алдыңғы'),
+        el('button', { class: 'btn primary', type: 'button', disabled: SIM.cur === SIM.items.length - 1, onclick: () => { SIM.cur++; saveSim(); draw(); window.scrollTo(0, 0); } }, 'Келесі →')));
+    typeset(body);
+  };
+  const updSecCount = () => {
+    SIM.secs.forEach((s, k) => { const b = secsBar.children[k]; if (b) b.lastChild.textContent = SIM.items.slice(s.start, s.end).filter(hasAnswer).length + '/' + (s.end - s.start); });
+  };
+  const askFinish = () => {
+    const left = SIM.items.filter(r => !hasAnswer(r)).length;
+    finishBox.replaceChildren(el('div', { class: 'confirm' },
+      el('b', {}, left ? 'Жауап берілмеген сұрақ: ' + left + '. Тестті аяқтайсыз ба?' : 'Барлық сұраққа жауап бердіңіз. Тестті аяқтайсыз ба?'),
+      el('div', { class: 'actions', style: 'justify-content:flex-start;margin:0' },
+        el('button', { class: 'btn primary', type: 'button', onclick: () => { clearInterval(simTick); finishSim(); route(); window.scrollTo(0, 0); } }, 'Иә, аяқтау'),
+        el('button', { class: 'btn', type: 'button', onclick: () => finishBox.replaceChildren() }, 'Жалғастыру'))));
+    finishBox.scrollIntoView({ block: 'nearest' });
+  };
+  main.append(
+    el('div', { class: 'simbar' },
+      el('div', { class: 'simbar-top' }, clock, el('span', { class: 'note' }, SUBJ[SIM.pair[0]].name + ' – ' + SUBJ[SIM.pair[1]].name), el('span', { style: 'margin-left:auto' }),
+        el('button', { class: 'btn sm', type: 'button', onclick: askFinish }, 'Тестті аяқтау')),
+      secsBar, grid),
+    body, finishBox);
+  draw(); tick();
+  simTick = setInterval(tick, 1000);
+}
+function finishSim() {
+  if (!SIM || SIM.done) return;
+  const secs = SIM.secs.map(s => {
+    let pts = 0, max = 0;
+    SIM.items.slice(s.start, s.end).forEach(r => { r.pts = scoreQ(r.q, r.ans); pts += r.pts; max += maxPts(r.q); recordAnswer(r.q, r.pts); });
+    const thr = secThreshold(s, max);
+    return { subj: s.subj, pts, max, thr, pass: pts >= thr };
+  });
+  const pts = secs.reduce((a, s) => a + s.pts, 0), max = secs.reduce((a, s) => a + s.max, 0);
+  const scaled = Math.round(pts / max * 140);
+  SIM.done = true; SIM.res = { secs, pts, max, scaled, t: Date.now() };
+  saveSim();
+  pushAttempt({ t: Date.now(), m: 's', s: SIM.pair.join('+'), p: pts, x: max, sc: scaled, sec: secs.map(s => [s.subj, s.pts, s.max]) });
+  sendResult({ mode: 'Симуляция', subject: SUBJ[SIM.pair[0]].name + ' – ' + SUBJ[SIM.pair[1]].name, pts, max, scaled, details: secs.map(s => SUBJ[s.subj].short + ' ' + s.pts + '/' + s.max + (s.pass ? '' : ' (шектен төмен)')).join('; ') });
+}
+function drawSimResult() {
+  const R = SIM.res, allPass = R.secs.every(s => s.pass) && R.scaled >= 50;
+  let filter = 'wrong';
+  const review = el('div', { class: 'stack' });
+  const drawReview = () => {
+    review.replaceChildren();
+    SIM.items.forEach((r, idx) => {
+      if (filter === 'wrong' && r.pts === maxPts(r.q)) return;
+      const s = SIM.secs.find(x => idx >= x.start && idx < x.end);
+      review.append(el('div', {}, renderQ(r, 'review', null, idx - s.start + 1), feedback(r)));
+    });
+    if (!review.children.length) review.append(el('div', { class: 'empty' }, el('b', {}, 'Қате жоқ'), 'Барлық сұраққа толық дұрыс жауап бердіңіз.'));
+    typeset(review);
+  };
+  const seg = el('div', { class: 'seg' });
+  const drawSeg = () => seg.replaceChildren(...[['wrong', 'Тек қателер'], ['all', 'Барлық сұрақ']].map(([k, t]) => el('button', { type: 'button', 'aria-pressed': String(filter === k), onclick: () => { filter = k; drawSeg(); drawReview(); } }, t)));
+  drawSeg();
+  main.append(el('div', { class: 'stack' },
+    el('div', { class: 'eyebrow' }, 'Симуляция нәтижесі · ' + SUBJ[SIM.pair[0]].name + ' – ' + SUBJ[SIM.pair[1]].name),
+    el('div', { class: 'card stack' },
+      el('div', { class: 'score' }, el('b', {}, R.scaled), el('span', {}, '/ 140 балл'), el('span', { class: 'pill ' + (allPass ? 'ok' : 'bad') }, allPass ? 'Шекті балдан өтті' : 'Шекті балдан өтпеді')),
+      el('p', { class: 'note', style: 'margin:0' }, 'Жинаған балыңыз: ' + R.pts + ' / ' + R.max + '. 140-қа шаққанда: ' + R.scaled + '. Жалпы шекті балл: 50. Әр пәннің шекті балы төменде тік сызықпен белгіленген.'),
+      el('div', { class: 'rows' }, R.secs.map(s => el('div', { class: 'row' },
+        el('span', {}, SUBJ[s.subj].name),
+        el('div', { class: 'bar ' + lvl(pct(s.pts, s.max)) }, el('i', { style: 'width:' + pct(s.pts, s.max) + '%' }), el('span', { class: 'thr', style: 'left:' + pct(s.thr, s.max) + '%', title: 'Шекті балл: ' + s.thr })),
+        el('span', { style: 'display:flex;gap:8px;align-items:center' }, el('span', { class: 'mono' }, s.pts + '/' + s.max), el('span', { class: 'pill ' + (s.pass ? 'ok' : 'bad') }, s.pass ? 'өтті' : '< ' + s.thr))))),
+      el('div', { class: 'actions', style: 'justify-content:flex-start' },
+        el('button', { class: 'btn primary', type: 'button', onclick: () => { SIM = null; saveSim(); route(); } }, 'Жаңа симуляция'),
+        copyButton(resultText('ҰБТ симуляциясы (' + SUBJ[SIM.pair[0]].short + '–' + SUBJ[SIM.pair[1]].short + ')', R.pts, R.max) + ' | 140-қа шаққанда: ' + R.scaled))),
+    el('div', { class: 'mist', style: 'margin-top:12px' }, el('h2', {}, 'Шешімдерді талдау'), seg),
+    review));
+  drawReview();
+}
+
+/* ---------- boot ---------- */
+renderStatus();
+main.append(el('div', { class: 'empty' }, 'Сұрақтар жүктелуде…'));
+Promise.resolve().then(() => JSON.parse(document.getElementById('qbank').textContent)).then(list => {
+  QS = list; QBY = Object.fromEntries(QS.map(q => [q.id, q]));
+  boot();
+}).catch(() => {
+  main.replaceChildren(el('div', { class: 'empty' }, el('b', {}, 'Сұрақтар жүктелмеді'), 'Интернет байланысын тексеріп, бетті қайта ашыңыз.'));
+});
+})();
+</script>
+</body>
+</html>
