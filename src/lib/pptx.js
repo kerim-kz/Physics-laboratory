@@ -12,6 +12,15 @@ const FONT = 'Arial', MATH = 'Cambria Math';
 const S = (v, n = 400) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
 const arr = (v, n = 8) => (Array.isArray(v) ? v : []).slice(0, n);
 
+// ЖИ екі формуланы бөлгішсіз жапсырса («I = q / t I = Δq / Δt») — арасына «;» қою (public/js/ai.js-тегімен бірдей).
+// «U = I·R = 5 Ом» сияқты тізбек өзгермейді.
+export function fixFormula(v) {
+  const str = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(), first = str.indexOf('=');
+  if (first < 0) return str;
+  return str.replace(/(\S)( +)([^\s=]+) *=(?! *\d)/g, (m, prev, sp, term, off) =>
+    (off <= first || '=+-−·×*/÷^(,;:<>≈≤≥'.includes(prev) ? m : prev + ';' + m.slice(1)));
+}
+
 // Модель жіберген құрылымды тексеріп, қауіпсіз түрге келтіру
 export function cleanDeck(d) {
   const deck = { title: S(d && d.title, 160) || 'Презентация', subtitle: S(d && d.subtitle, 200), slides: [] };
@@ -21,7 +30,7 @@ export function cleanDeck(d) {
     const o = { type: ['goals', 'hook', 'content', 'formula', 'example', 'table', 'experiment', 'quiz', 'summary', 'reflection'].includes(t) ? t : 'content', title: S(s.title, 120), notes: S(s.notes, 1500) };
     if (s.text) o.text = S(s.text, 500);
     if (s.bullets) o.bullets = arr(s.bullets).map((b) => S(b, 260)).filter(Boolean);
-    if (o.type === 'formula') { o.latex = S(s.latex, 200); o.plain = S(s.plain || s.latex, 120); o.legend = arr(s.legend, 8).map((r) => arr(r, 3).map((c) => S(c, 80))).filter((r) => r.length >= 2); }
+    if (o.type === 'formula') { o.latex = S(s.latex, 200); o.plain = fixFormula(S(s.plain || s.latex, 120)); o.legend = arr(s.legend, 8).map((r) => arr(r, 3).map((c) => S(c, 80))).filter((r) => r.length >= 2); }
     if (o.type === 'example') { o.problem = S(s.problem, 600); o.steps = arr(s.steps, 8).map((x) => S(x, 240)).filter(Boolean); o.answer = S(s.answer, 160); }
     if (o.type === 'table') { o.headers = arr(s.headers, 6).map((x) => S(x, 60)); o.rows = arr(s.rows, 10).map((r) => arr(r, 6).map((c) => S(c, 90))); }
     if (o.type === 'quiz') o.questions = arr(s.questions, 6).map((q) => ({ q: S(q && q.q, 260), options: arr(q && q.options, 4).map((x) => S(x, 120)), answer: Math.max(0, Math.min(3, Number(q && q.answer) || 0)) })).filter((q) => q.q && q.options.length >= 2);
