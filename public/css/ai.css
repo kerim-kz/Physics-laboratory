@@ -85,7 +85,7 @@
 .pv-list{margin:0;padding-left:18px;display:grid;gap:3px}
 .pv-hook{font-size:15px;font-weight:700;padding:10px;border:2px solid var(--pv,#1f5fd1);border-radius:10px;background:#eaf1ff;margin:0}
 .pv-lead{font-style:italic;color:#44506a;margin:0}
-.pv-formula{text-align:center;font-size:16px}.pv-plain{text-align:center;font-family:"Cambria Math",serif;font-size:15px;margin:0;color:#44506a}
+.pv-formula{text-align:center;font-size:16px}.pv-plain{text-align:center;font-family:"Cambria Math","STIX Two Math",serif;font-size:clamp(20px,3.2vw,30px);margin:.4em 0;color:#14213d}
 .pv-tbl{border-collapse:collapse;width:100%;font-size:11px}.pv-tbl td,.pv-tbl th{border:1px solid #d5dce6;padding:3px 5px}.pv-tbl th{background:var(--pv,#1f5fd1);color:#fff}
 .pv-problem{background:#eaf1ff;border-radius:8px;padding:6px 8px;margin:0}
 .pv-answer{margin:0;font-weight:700;background:#ffb02e;border-radius:8px;padding:4px 8px;justify-self:end}

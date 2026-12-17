@@ -735,6 +735,10 @@ describe('тіркелу, рөлдер және сыныптар', () => {
     const cd = cleanDeck(deck);
     assert.equal(cd.slides[3].type, 'content', 'белгісіз түр — content');
     assert.ok(cd.slides[3].bullets[0].length <= 260);
+    // Екі формула бөлгішсіз жапсырылса — «;» қойылады; тізбек өзгермейді
+    const cf = cleanDeck({ slides: [{ type: 'formula', title: 'Ток күші', latex: 'I = q/t', plain: 'I = q / t I = Δq / Δt' }, { type: 'formula', title: 'Ом', plain: 'I = q/t = 5 A' }] });
+    assert.equal(cf.slides[0].plain, 'I = q / t; I = Δq / Δt');
+    assert.equal(cf.slides[1].plain, 'I = q/t = 5 A');
 
     // 8) Модель бас тартса — түсінікті хабар; есеп әкімші бетінде
     ai.setAiRunner(async (p) => ({ text: '', stop: 'refusal', usage: {}, model: p.model }));

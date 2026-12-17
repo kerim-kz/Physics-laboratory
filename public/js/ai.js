@@ -232,6 +232,15 @@
   function list(path, items, ordered) {
     return '<' + (ordered ? 'ol' : 'ul') + ' class="pv-list">' + (items || []).map(function (b, i) { return ed(path + '.' + i, b, 'li'); }).join('') + '</' + (ordered ? 'ol' : 'ul') + '>';
   }
+  // ЖИ екі формуланы бөлгішсіз жапсырып жіберсе («I = q / t I = Δq / Δt») — арасына «;» қою.
+  // «U = I·R = 5 Ом» сияқты тізбек өзгермейді (алдыңғы таңба — амал, не «=»-дан кейін сан тұр).
+  function fixFormula(v) {
+    var str = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(), first = str.indexOf('=');
+    if (first < 0) return str;
+    return str.replace(/(\S)( +)([^\s=]+) *=(?! *\d)/g, function (m, prev, sp, term, off) {
+      return off <= first || '=+-−·×*/÷^(,;:<>≈≤≥'.indexOf(prev) >= 0 ? m : prev + ';' + m.slice(1);
+    });
+  }
   var PV = { blue: '#1F5FD1', green: '#1D8A5B', orange: '#D9622B', purple: '#6A3FC8' };
   function presHtml(d) {
     var h = '<div class="pv-deck" style="--pv:' + (PV[d.theme] || PV.blue) + '">';
@@ -241,7 +250,9 @@
       h += '<section class="pv-slide"><header><small>' + esc(TR(KIND[s.type] || 'ТЕОРИЯ')) + '</small>' + ed(P + 'title', s.title, 'h3') + '</header><div class="pv-body">';
       if (s.text) h += ed(P + 'text', s.text, 'p', s.type === 'hook' ? 'pv-hook' : 'pv-lead');
       if (s.type === 'formula') {
-        h += '<div class="pv-formula">' + (s.latex ? tex(s.latex, true) : '') + '</div>' + ed(P + 'plain', s.plain, 'p', 'pv-plain');
+        // Формула бір рет көрсетіледі: .pptx-ке не түссе, сол (plain) — түзетуге болады. plain жоқ болса ғана LaTeX.
+        s.plain = fixFormula(s.plain || '');
+        h += s.plain ? ed(P + 'plain', s.plain, 'p', 'pv-plain') : '<div class="pv-formula">' + (s.latex ? tex(s.latex, true) : '') + '</div>';
         if (s.legend && s.legend.length) h += '<table class="pv-tbl"><tbody>' + s.legend.map(function (r, j) { return '<tr>' + r.map(function (c, k) { return ed(P + 'legend.' + j + '.' + k, c, 'td'); }).join('') + '</tr>'; }).join('') + '</tbody></table>';
       }
       if (s.type === 'example') h += ed(P + 'problem', s.problem, 'p', 'pv-problem') + list(P + 'steps', s.steps, true) + (s.answer ? '<p class="pv-answer">' + esc(TR('Жауабы')) + ': ' + ed(P + 'answer', s.answer, 'span') + '</p>' : '');
