@@ -1343,8 +1343,8 @@ describe('олимпиаданың теориялық туры (9–11-сыны�
   test('әр жауап: дұрыс жазулардың бәрі қабылданады, ресми шешімдегі баспа қателері мен жиі қателер қабылданбайды', async () => {
     const { THEORY_ROUNDS } = await import('../src/data/olympiad-theory.js');
     const { checkAnswer } = await import('../src/features/olytheory.js');
-    assert.equal(THEORY_ROUNDS.length, 3);
-    for (const r of THEORY_ROUNDS) {
+    assert.equal(THEORY_ROUNDS.length, 6);
+    for (const r of THEORY_ROUNDS.filter((x) => x.k.startsWith('2025'))) {
       assert.equal(r.problems.reduce((s, p) => s + p.pts, 0), 25, `${r.k}: барлығы 25 ұпай`);
       for (const p of r.problems) {
         assert.equal(p.answers.reduce((s, a) => s + a.pts, 0) + p.self.reduce((s, x) => s + x.pts, 0), p.pts, `${r.k} №${p.n}: ұпай бөлінісі`);
@@ -1356,7 +1356,7 @@ describe('олимпиаданың теориялық туры (9–11-сыны�
         }
       }
     }
-    const A = (g, n, id) => THEORY_ROUNDS.find((r) => r.g === g).problems.find((p) => p.n === n).answers.find((a) => a.id === id);
+    const A = (g, n, id) => THEORY_ROUNDS.find((r) => r.k === `2025-audan-${g}-t`).problems.find((p) => p.n === n).answers.find((a) => a.id === id);
     // Ресми шешімдегі қателер: 9-сынып №3 (R = 1 кОм), №2 (t-да ·g), 11-сынып №4 (Q-да артық 2)
     const trap = checkAnswer(A(9, 3, 'R'), '1');
     assert.equal(trap.status, 'wrong');
@@ -1405,6 +1405,79 @@ describe('олимпиаданың теориялық туры (9–11-сыны�
     await pool.end();
     assert.deepEqual(rows.map((x) => x.score), [autoMax(r), autoMax(r) - 5]);
     assert.equal(rows[0].max_score, autoMax(r));
+  });
+});
+
+describe('Республикалық олимпиада 2026 (қорытынды кезең), теориялық тур: 9–11-сынып', () => {
+  test('ұпай бөлінісі ресми кестеге сәйкес, әр жауап қабылданады, ресми шешімдегі қателер түсіндіріледі', async () => {
+    const { THEORY_ROUNDS } = await import('../src/data/olympiad-theory.js');
+    const { checkAnswer } = await import('../src/features/olytheory.js');
+    const R = THEORY_ROUNDS.filter((x) => x.k.startsWith('2026-respa'));
+    assert.deepEqual(R.map((r) => r.g), [9, 10, 11]);
+    const r1 = (x) => Math.round(x * 10) / 10;
+    for (const r of R) {
+      assert.equal(r.minutes, 300);
+      assert.equal(r1(r.problems.reduce((s, p) => s + p.pts, 0)), 30, `${r.k}: барлығы 30 ұпай`);
+      assert.deepEqual(r.problems.map((p) => p.n), ['1A', '1B', '1C', '2', '3']);
+      for (const p of r.problems) {
+        assert.equal(r1(p.answers.reduce((s, a) => s + a.pts, 0) + p.self.reduce((s, x) => s + x.pts, 0)), p.pts, `${r.k} №${p.n}: ұпай бөлінісі`);
+        assert.ok(p.analysis.length >= 4 && p.hint && p.sol.length && p.cond.kk.length, `${r.k} №${p.n}: талдау, кеңес, шарт, ресми шешім`);
+        for (const a of p.answers) {
+          assert.equal(checkAnswer(a, a.type === 'num' ? String(a.value).replace('.', ',') : a.ex).status, 'ok', `${r.k} №${p.n} ${a.id}`);
+          if (a.trap) assert.ok(checkAnswer(a, String(a.trap.value)).msg, `${r.k} №${p.n} ${a.id}: ресми сан`);
+        }
+      }
+    }
+    const A = (g, n, id) => R.find((r) => r.g === g).problems.find((p) => p.n === n).answers.find((a) => a.id === id);
+    // Ресми шешімдегі қате формулалар мен сандар қабылданбайды, бірақ себебі айтылады
+    for (const [g, n, id, x, re] of [
+      [9, '1B', 'R', 'D/2*(1-2αF/d)+Fα', /\(10\)-формула/],
+      [9, '2', 'mu0', 'μ2(Tout-Tin)/(Tsup-Tret)', /\(1-\\eta\)/],
+      [10, '2', 'a', 'ω^2*D/2*(cos(ωt)+cos(2ωt)/sqrt(16-sin(ωt)^2)+sin(2ωt)sin(ωt)/(2(16-sin(ωt)^2)^(3/2)))', /cos \\omega t|\\cos\\omega t/],
+      [10, '3', 'T0n', '3,68·10^5', /12-ге/],
+      [11, '3', 'IMn', '11,8', /10 есе/],
+      [11, '3', 'F0', '15,75', /78\{,\}8/],
+    ]) {
+      const res = checkAnswer(A(g, n, id), x);
+      assert.equal(res.status, 'wrong', `${g} ${n} ${id}`);
+      assert.match(res.msg, re);
+    }
+    // Ресмиге жақын баламалар: ω = 51 рад/с (ресми), 𝓕₀ = 97,8 А (қатаң талдау)
+    assert.equal(checkAnswer(A(11, '1A', 'wn'), '51').status, 'ok');
+    assert.equal(checkAnswer(A(11, '3', 'F0'), '97,8').status, 'ok');
+    // Грек әріптері, arcsin/arctg, мектептегі tg — бәрі түсініледі
+    assert.equal(checkAnswer(A(9, '1A', 'X1'), '2V0²cos(2α)/g').status, 'ok');
+    assert.equal(checkAnswer(A(9, '3', 'phi'), 'arcsin(μMg/(√(1+μ^2)k(l-l0)))-arctg(μ)').status, 'ok');
+    assert.equal(checkAnswer(A(10, '3', 'dE'), 'M/m(εD+2εI)').status, 'ok');
+    assert.equal(checkAnswer(A(9, '1C', 'I'), '3,3').status, 'ok', 'графиктен оқу: ресми аралық');
+    assert.equal(checkAnswer(A(9, '1C', 'I'), '4').status, 'wrong');
+  });
+
+  test('тур беті: бірнеше суретті шарт, бөлшек ұпай сақталады', async () => {
+    const { THEORY_ROUND, autoMax } = await import('../src/data/olympiad-theory.js');
+    const r = THEORY_ROUND['2026-respa-10-t'];
+    const c = new Client();
+    assert.match((await c.get('/olympiad?grade=10')).text, /\/olympiad\/round\/2026-respa-10-t/);
+    const pg0 = await c.get('/olympiad/round/2026-respa-10-t');
+    assert.equal(pg0.status, 200);
+    assert.match(pg0.text, /2026-respa-10-t\/q1A-1\.png[\s\S]*2026-respa-10-t\/qapp-1\.png[\s\S]*q2-2\.png/);
+    assert.match(pg0.text, /5 сағат/);
+    assert.doesNotMatch(pg0.text, /s1A-1\.png|Талдау: қадамдап/);
+    assert.equal((await c.get('/olympiad/round/2026-respa-10-t?lang=ru')).status, 200, 'орысша шарт жоқ — қазақшасы көрсетіледі');
+
+    const s = new Client();
+    await s.login(OWNER.login, OWNER.password);
+    const form = {};
+    for (const p of r.problems) for (const a of p.answers) form[`a_${p.n}_${a.id}`] = a.type === 'num' ? String(a.value) : a.ex;
+    const res = await s.post('/olympiad/round/2026-respa-10-t', form, '/olympiad/round/2026-respa-10-t');
+    assert.equal(res.status, 200);
+    assert.match(res.text, new RegExp(`data-th-score="${autoMax(r)}"`));
+    assert.match(res.text, /28,6/);
+    assert.match(res.text, /Ресми шешім туралы ескерту/);
+    const pool = new pg.Pool({ connectionString: DB });
+    const { rows } = await pool.query(`SELECT score, max_score FROM olympiad_attempts WHERE test_key = '2026-respa-10-t'`);
+    await pool.end();
+    assert.deepEqual(rows.map((x) => [x.score, x.max_score]), [[autoMax(r), autoMax(r)]]);
   });
 });
 

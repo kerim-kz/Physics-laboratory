@@ -3,9 +3,26 @@
 // eval қолданылмайды — тек өз талдағышымыз.
 (function (root) {
   'use strict';
-  var FUN = { sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tan: Math.tan, ln: Math.log, log: Math.log10, exp: Math.exp, abs: Math.abs };
+  var FUN = {
+    sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tan: Math.tan, ln: Math.log, log: Math.log10, exp: Math.exp, abs: Math.abs,
+    arcsin: Math.asin, arccos: Math.acos, arctan: Math.atan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
+    tg: Math.tan, arctg: Math.atan,
+  };
+  var ALIAS = { tg: 1, arctg: 1 };
+  var FUNTEX = { asin: 'arcsin', acos: 'arccos', atan: 'arctan', tg: 'tan', arctg: 'arctan' };
   var CONST = { pi: Math.PI };
-  var TEXNAME = { eps: '\\varepsilon', e0: '\\varepsilon_0', pi: '\\pi', lambda: '\\lambda', mu: '\\mu', alpha: '\\alpha' };
+  var TEXNAME = {
+    eps: '\\varepsilon', e0: '\\varepsilon_0', pi: '\\pi', lambda: '\\lambda', mu: '\\mu', alpha: '\\alpha', beta: '\\beta',
+    gamma: '\\gamma', eta: '\\eta', theta: '\\theta', kappa: '\\kappa', nu: '\\nu', xi: '\\xi', rho: '\\rho', sigma: '\\sigma',
+    tau: '\\tau', phi: '\\varphi', omega: '\\omega', epsD: '\\epsilon_D', epsI: '\\epsilon_I', dT: '\\Delta T', nud: '\\dot\\nu',
+    Tin: 'T_{\\mathrm{in}}', Tout: 'T_{\\mathrm{out}}', Tsup: 'T_{\\mathrm{sup}}', Tret: 'T_{\\mathrm{ret}}', PIT: 'P_{\\mathrm{IT}}',
+    Qin: 'Q_{\\mathrm{in}}', Qout: 'Q_{\\mathrm{out}}', Ts: 'T^{*}', Rm: 'R_m', xc: 'x_c', rhom: '\\rho_m',
+  };
+  // Грек әріптері → латынша атау (оқушы «α» не «alpha» деп жаза алады).
+  var GREEK = {
+    'α': 'alpha', 'β': 'beta', 'γ': 'gamma', 'η': 'eta', 'θ': 'theta', 'κ': 'kappa', 'λ': 'lambda', 'μ': 'mu', 'µ': 'mu', 'ν': 'nu',
+    'ξ': 'xi', 'ρ': 'rho', 'σ': 'sigma', 'τ': 'tau', 'φ': 'phi', 'ϕ': 'phi', 'ω': 'omega',
+  };
 
   function ExprError(msg) { var e = new Error(msg); e.expr = true; return e; }
 
@@ -14,7 +31,8 @@
     var s = String(src || '');
     var sub = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '⁰': '^0', '¹': '^1', '²': '^2', '³': '^3' };
     s = s.replace(/[₀₁₂₃₄⁰¹²³]/g, function (c) { return sub[c]; });
-    s = s.replace(/ε0|ɛ0/g, ' e0 ').replace(/[εɛ]/g, ' eps ').replace(/π/g, ' pi ').replace(/√/g, ' sqrt ');
+    s = s.replace(/[εɛϵ]0/g, ' e0 ').replace(/[εɛϵ](?=[A-Z])/g, ' eps').replace(/[εɛϵ]/g, ' eps ').replace(/π/g, ' pi ').replace(/√/g, ' sqrt ');
+    s = s.replace(/([αβγηθκλμµνξρστφϕω])(\d*)/g, function (m, c, d) { return ' ' + GREEK[c] + d + ' '; }).replace(/°/g, '');
     s = s.replace(/[·×⋅∙*]/g, '*').replace(/[÷:]/g, '/').replace(/[−–—]/g, '-').replace(/\*\*/g, '^');
     s = s.replace(/(\d),(\d)/g, '$1.$2');
     return s;
@@ -49,7 +67,9 @@
   function parse(src, vars) {
     var known = {};
     (vars || []).forEach(function (v) { known[v] = 'var'; });
-    Object.keys(FUN).forEach(function (f) { known[f] = 'fun'; });
+    // tg/arctg (мектептегі белгілеу) шамалардан құралатын болса (мысалы t·g), функция деп алынбайды.
+    var onlyVars = Object.assign({}, known);
+    Object.keys(FUN).forEach(function (f) { if (!(f in ALIAS) || !splitId(f, onlyVars)) known[f] = 'fun'; });
     Object.keys(CONST).forEach(function (c) { known[c] = 'const'; });
     var raw = tokenize(normalize(src)), toks = [];
     raw.forEach(function (tk) {
@@ -139,7 +159,7 @@
     if (n.c) return TEXNAME[n.c] || n.c;
     if (n.fn === 'sqrt') return '\\sqrt{' + toTex(unwrap(n.a)) + '}';
     if (n.fn === 'abs') return '\\left|' + toTex(unwrap(n.a)) + '\\right|';
-    if (n.fn) return '\\' + (n.fn === 'ln' || n.fn === 'log' || n.fn === 'exp' ? n.fn : n.fn) + '\\left(' + toTex(unwrap(n.a)) + '\\right)';
+    if (n.fn) return '\\' + (FUNTEX[n.fn] || n.fn) + '\\left(' + toTex(unwrap(n.a)) + '\\right)';
     switch (n.op) {
       case '()': return '\\left(' + toTex(n.a) + '\\right)';
       case 'neg': return '-' + toTex(n.a);

@@ -32,7 +32,7 @@ function theoryCard(r) {
     <article class="ofile">
       <div class="ofile-h"><span class="pill">${r.stage}</span><span class="pill ok">теориялық тур</span><span class="mc-grade">${r.year} оқу жылы</span></div>
       <h3>${r.g}-сынып</h3>
-      <p>${r.problems.length} есеп, ${fullMax(r)} ұпай (${autoMax(r)} ұпай автоматты тексеріледі). Жауапты сан немесе формула түрінде жаз — сайт бірден тексереді, содан кейін әр есептің қадамдық талдауы мен ресми шешімі ашылады.</p>
+      <p>${r.minutes / 60} сағат, ${r.problems.length} есеп, ${fullMax(r)} ұпай (${String(autoMax(r)).replace('.', ',')} ұпай автоматты тексеріледі). Жауапты сан немесе формула түрінде жаз — сайт бірден тексереді, содан кейін әр есептің қадамдық талдауы мен ресми шешімі ашылады.</p>
       <div class="ofile-acts"><a class="btn sm" href="/olympiad/round/${r.k}">${icon('play', 14)} Шешуді бастау</a></div>
     </article>`;
 }

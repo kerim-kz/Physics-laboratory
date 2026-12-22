@@ -46,7 +46,7 @@
     var upd = function () {
       var add = 0;
       selves.forEach(function (c) { if (c.checked) add += +c.getAttribute('data-self'); });
-      total.textContent = +score.getAttribute('data-th-score') + add;
+      total.textContent = String(Math.round((+score.getAttribute('data-th-score') + add) * 10) / 10).replace('.', ',');
     };
     selves.forEach(function (c) { c.addEventListener('change', upd); });
   }
