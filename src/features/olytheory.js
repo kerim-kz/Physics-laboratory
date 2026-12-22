@@ -107,8 +107,32 @@ function answerField(p, a, result) {
     </div>`;
 }
 
+// Эксперименттік тур: шарт мәтін түрінде (блоктар), өлшеу деректерінің кестелері, графиктер, ресми бағалау кестесі.
+const img = (dir, [fn, w, h], alt, eager) => html`<img src="${dir}/${fn}" width="${w}" height="${h}" alt="${alt}" loading="${eager ? 'eager' : 'lazy'}">`;
+function blocks(dir, list) {
+  return list.map(([kind, a, b]) => {
+    if (kind === 'h') return html`<h3>${texText(a)}</h3>`;
+    if (kind === 'p') return html`<p translate="no">${texText(a)}</p>`;
+    if (kind === 'em') return html`<p class="th-em" translate="no">${texText(a)}</p>`;
+    if (kind === 'ol' || kind === 'ul') {
+      const items = a.map((x) => html`<li translate="no">${texText(x)}</li>`);
+      return kind === 'ol' ? html`<ol class="th-items">${items}</ol>` : html`<ul>${items}</ul>`;
+    }
+    if (kind === 'fig') return html`<figure class="th-fig">${img(dir, a, b || '', true)}${b ? html`<figcaption>${texText(b)}</figcaption>` : ''}</figure>`;
+    return '';
+  });
+}
+function dataTable(t) {
+  return html`<div class="th-table"><table>${t.cap ? html`<caption>${texText(t.cap)}</caption>` : ''}
+    <tbody>${t.rows.map(([h, ...cells]) => html`<tr><th scope="row">${texText(h)}</th>${cells.map((c) => html`<td>${texText(String(c))}</td>`)}</tr>`)}</tbody></table></div>`;
+}
+function rubricTable(rows) {
+  return html`<div class="th-table th-rubric"><table><thead><tr><th>Бағаланатын қадам</th><th>Ұпай</th></tr></thead>
+    <tbody>${rows.map(([t, pts]) => html`<tr><td translate="no">${texText(t)}</td><td class="mono">${texText(String(pts))}</td></tr>`)}</tbody></table></div>`;
+}
+
 function problemBlock(r, p, result, lang) {
-  const cond = (lang === 'ru' && p.cond.ru) || p.cond.kk;
+  const cond = p.cond ? (lang === 'ru' && p.cond.ru) || p.cond.kk : [];
   const got = result ? r1(p.answers.reduce((s, a) => s + (result.items[field(p, a)].status === 'ok' ? a.pts : 0), 0)) : 0;
   const autoPts = r1(p.answers.reduce((s, a) => s + a.pts, 0));
   const first = r.problems[0] === p;
@@ -117,19 +141,23 @@ function problemBlock(r, p, result, lang) {
       <div class="th-h"><span class="op-no mono">${p.n}</span><h2>${p.t}</h2><span class="pill">${fmt(p.pts)} ұпай</span>
         ${result ? html`<span class="th-got mono">${fmt(got)} / ${fmt(autoPts)}</span>` : ''}</div>
       ${cond.map(([fn, w, h], i) => html`<img class="th-cond" src="${p.dir}/${fn}" width="${w}" height="${h}" alt="${p.n}-есептің шарты${cond.length > 1 ? ` (${i + 1})` : ''}" loading="${first && !i ? 'eager' : 'lazy'}">`)}
-      ${!result ? html`<details class="op-d"><summary>${icon('target', 15)} Кеңес (шешімді ашпайды)</summary><div translate="no">${texText(p.hint)}</div></details>` : ''}
+      ${p.text ? html`<div class="th-text" translate="no">${texText((lang === 'ru' && p.textRu) || p.text)}</div>` : ''}
+      ${p.data ? p.data.map(dataTable) : ''}
+      ${!result && p.hint ? html`<details class="op-d"><summary>${icon('target', 15)} Кеңес (шешімді ашпайды)</summary><div translate="no">${texText(p.hint)}</div></details>` : ''}
       <div class="th-answers">${p.answers.map((a) => answerField(p, a, result))}</div>
       ${result && p.self.length ? html`<div class="th-self"><b>Өзіңді тексер (автоматты тексерілмейді):</b>
         ${p.self.map((s) => html`<label class="th-selfitem"><input type="checkbox" data-self="${s.pts}"> <span translate="no">${texText(s.text)}</span><span class="muted small th-selfpts">(${fmt(s.pts)} ұпай)</span></label>`)}</div>` : ''}
       ${result ? html`
         <details class="op-d th-analysis" open><summary>${icon('formula', 15)} Талдау: қадамдап шешу</summary>
           <ol class="op-steps" translate="no">${p.analysis.map((x) => html`<li>${texText(x)}</li>`)}</ol>
+          ${p.figs ? html`<div class="th-figs">${p.figs.map(([f, cap]) => html`<figure class="th-fig">${img(p.dir, f, cap)}<figcaption>${texText(cap)}</figcaption></figure>`)}</div>` : ''}
           ${p.mistake ? html`<p class="th-mistake"><b>Жиі кездесетін қате:</b> <span translate="no">${texText(p.mistake)}</span></p>` : ''}
           ${p.note ? html`<div class="th-note">${icon('info', 15)}<div><b>Ресми шешім туралы ескерту.</b> <span translate="no">${texText(p.note)}</span></div></div>` : ''}
         </details>
-        <details class="op-d"><summary>${icon('book', 15)} Ресми шешім және бағалау кестесі («Дарын»)</summary>
+        ${p.rubric ? html`<details class="op-d"><summary>${icon('book', 15)} Ресми бағалау кестесі («Дарын»)</summary>${rubricTable(p.rubric)}</details>` : ''}
+        ${p.sol?.length ? html`<details class="op-d"><summary>${icon('book', 15)} Ресми шешім және бағалау кестесі («Дарын»)</summary>
           <div class="th-sol">${p.sol.map(([fn, w, h]) => html`<img src="${p.dir}/${fn}" width="${w}" height="${h}" alt="Ресми шешім" loading="lazy">`)}</div>
-        </details>` : ''}
+        </details>` : ''}` : ''}
     </article>`;
 }
 
@@ -138,14 +166,17 @@ async function roundPage(req, res, r, result) {
   const mine = req.user ? await many('SELECT score, max_score, created_at FROM olympiad_attempts WHERE user_id = $1 AND test_key = $2 ORDER BY created_at DESC LIMIT 5', [req.user.id, r.k]) : [];
   const lang = req.lang || 'kk';
   const max = autoMax(r), full = fullMax(r);
+  const exp = r.tour === 'exp', tour = exp ? 'эксперименттік тур' : 'теориялық тур';
+  const intro = exp ? (lang === 'ru' && r.intro.ru) || r.intro.kk : null;
   await page(req, res, {
-    title: `Олимпиада ${r.year}: ${r.g}-сынып, теориялық тур`, active: 'olympiad', katex: true,
+    title: `Олимпиада ${r.year}: ${r.g}-сынып, ${tour}`, active: 'olympiad', katex: true,
     scripts: ['/vendor/katex/katex.min.js', '/js/expr-core.js', '/js/olymp-theory.js'],
     body: html`
       <div class="view">
-        <div class="crumbs"><a href="/olympiad">Олимпиадалық есептер</a><span>/</span><span>${r.stage}, ${r.g}-сынып, теориялық тур</span></div>
-        <div class="vhead"><div><p class="eyebrow">${r.stage} · ${r.year} оқу жылы · ${fmt(r.minutes / 60)} сағат</p><h1>${r.g}-сынып: теориялық тур</h1>
-          <p>${r.title}. ${r.problems.length} есеп, барлығы ${fmt(full)} ұпай. Әр есептің соңғы жауабын сан немесе формула түрінде жаз — «Тексеру» басқанда сайт бірден тексереді, содан кейін әр есептің талдауы мен ресми шешімі ашылады. Сызба мен шарттарды (${fmt(full - max)} ұпай) ресми шешіммен өзің салыстырасың.</p></div></div>
+        <div class="crumbs"><a href="/olympiad">Олимпиадалық есептер</a><span>/</span><span>${r.stage}, ${r.g}-сынып, ${tour}</span></div>
+        <div class="vhead"><div><p class="eyebrow">${r.stage} · ${r.year} оқу жылы · ${fmt(r.minutes / 60)} сағат</p><h1>${r.g}-сынып: ${tour}</h1>
+          ${exp ? html`<p>${r.title}. Барлығы ${fmt(full)} ұпай. Эксперименттің өзін онлайн жасау мүмкін емес, сондықтан мұнда <b>ресми шешімдегі авторлық өлшеу деректері</b> берілген: оларды өңдеп (орташа мән, қателік, ЕКӘ, сызықтандыру), нәтижені сан немесе формула түрінде жаз — сайт бірден тексереді (${fmt(max)} ұпай). Өлшеу, кесте, график сияқты бөліктерді (${fmt(full - max)} ұпай) ресми бағалау кестесімен өзің бағалайсың. Тексергеннен кейін әр пункттің толық шешімі ашылады.</p>`
+            : html`<p>${r.title}. ${r.problems.length} есеп, барлығы ${fmt(full)} ұпай. Әр есептің соңғы жауабын сан немесе формула түрінде жаз — «Тексеру» басқанда сайт бірден тексереді, содан кейін әр есептің талдауы мен ресми шешімі ашылады. Сызба мен шарттарды (${fmt(full - max)} ұпай) ресми шешіммен өзің салыстырасың.</p>`}</div></div>
         ${result ? html`
           <section class="panel ot-result" id="result">
             <div class="ot-score"><b data-th-score="${result.score}">${fmt(result.score)}</b><span>/ ${fmt(max)} ұпай</span></div>
@@ -162,6 +193,7 @@ async function roundPage(req, res, r, result) {
               <ul><li><b>Сан:</b> <code>14.1</code>, <code>2,16·10^3</code> — өлшем бірлігі өрістің жанында жазылған.</li>
                 <li><b>Формула:</b> берілген шамалармен: <code>d*R/(d-R)</code>, <code>2(m1+m2)/(m1-m2)</code>, <code>sqrt(V1*V3)</code>, <code>pi*sqrt(L*C)</code>. Көбейту белгісін жазбауға болады: <code>dR</code> = <code>d*R</code>. ε — <code>eps</code>, ε₀ — <code>e0</code>; грек әріптерін (α, η, μ, ω…) өзін де, атауын да (<code>alpha</code>, <code>eta</code>, <code>mu</code>, <code>omega</code>) жазуға болады. Функциялар: <code>sin</code>, <code>cos</code>, <code>tan</code>, <code>arcsin</code>, <code>arccos</code>, <code>arctan</code>, <code>ln</code>, <code>exp</code>.</li>
                 <li>Формула өрістің астында математикалық түрде көрсетіледі — дұрыс түсінілгенін тексер.</li></ul></div>` : ''}
+            ${intro ? html`<article class="panel th-intro" id="cond"><div class="th-h"><h2>${intro.title}</h2><span class="pill">${fmt(r.minutes / 60)} сағат</span></div>${blocks(r.dir, intro.blocks)}</article>` : ''}
             ${r.problems.map((p) => problemBlock(r, p, result, lang))}
             ${!result ? html`<div class="panel exam-foot"><p class="muted small">Барлық есептің жауабын жазып болған соң «Тексеру» батырмасын бас. Жауап берілмеген сұрақ 0 ұпай. Жауапсыз тексерсең де, әр есептің талдауы ашылады.</p><button class="btn lg" type="submit">${icon('check', 16)} Тексеру</button></div>` : ''}
           </form>
