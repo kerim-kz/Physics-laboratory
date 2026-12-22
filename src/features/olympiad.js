@@ -2,7 +2,7 @@ import express from 'express';
 import { FAMILIES, GRADES, SECTION } from '../data/catalog.js';
 import { OLYMPIAD } from '../data/olympiad.js';
 import { OLYMPIAD_TEST, testMax } from '../data/olympiad-tests.js';
-import { isTheory, ROUNDS } from '../data/olympiad-rounds.js';
+import { isTheory, ROUNDS, tourName } from '../data/olympiad-rounds.js';
 import { autoMax, fullMax } from '../data/olympiad-theory.js';
 import { SIM } from '../data/sims.js';
 import { asset } from '../lib/assets.js';
@@ -26,13 +26,13 @@ const SOURCES = [
   ['https://cdn.bc-pf.org/olympiads/physics/national/final/2024/10/phys10-1-sol-kaz.pdf', 'Республикалық олимпиада 2024, қорытынды кезең: 10-сынып шешімдері (PDF)'],
 ];
 
-// Ресми олимпиаданың теориялық туры: сан/формула жауап, бірден тексеру, әр есептің талдауы.
+// Ресми олимпиаданың теориялық/эксперименттік туры: сан/формула жауап, бірден тексеру, әр есептің талдауы.
 function theoryCard(r) {
   return html`
     <article class="ofile">
-      <div class="ofile-h"><span class="pill">${r.stage}</span><span class="pill ok">теориялық тур</span><span class="mc-grade">${r.year} оқу жылы</span></div>
-      <h3>${r.g}-сынып</h3>
-      <p>${r.minutes / 60} сағат, ${r.problems.length} есеп, ${fullMax(r)} ұпай (${String(autoMax(r)).replace('.', ',')} ұпай автоматты тексеріледі). Жауапты сан немесе формула түрінде жаз — сайт бірден тексереді, содан кейін әр есептің қадамдық талдауы мен ресми шешімі ашылады.</p>
+      <div class="ofile-h"><span class="pill">${r.stage}</span><span class="pill ok">${tourName(r)}</span><span class="mc-grade">${r.year} оқу жылы</span></div>
+      <h3>${r.g}-сынып${r.tour === 'exp' ? `: «${r.name}»` : ''}</h3>
+      <p>${r.minutes / 60} сағат, ${r.tour === 'exp' ? `${r.problems.length} пункт` : `${r.problems.length} есеп`}, ${String(fullMax(r)).replace('.', ',')} ұпай (${String(autoMax(r)).replace('.', ',')} ұпай автоматты тексеріледі).${r.tour === 'exp' ? ' Ресми өлшеу деректерін өңдеп, нәтижені тексер — содан кейін әр пункттің толық шешімі мен бағалау кестесі ашылады.' : ' Жауапты сан немесе формула түрінде жаз — сайт бірден тексереді, содан кейін әр есептің қадамдық талдауы мен ресми шешімі ашылады.'}</p>
       <div class="ofile-acts"><a class="btn sm" href="/olympiad/round/${r.k}">${icon('play', 14)} Шешуді бастау</a></div>
     </article>`;
 }
