@@ -11,6 +11,8 @@
 //   9-сынып №2, 11-сынып №1 — (10)-формулада g-ге көбейту емес, бөлу керек;
 //   11-сынып №4 — (13)-формулада бөлімде артық «2», (10)-формулада cos(t/√(CL)).
 
+import { IMG26, RESPA_2026 } from './olympiad-theory-2026.js';
+
 const rnd = (a, b) => a + Math.random() * (b - a);
 const IMG = {"2025-audan-9-t":{"c":{"1":{"kk":["q1-kk.png",1233,285],"ru":["q1-ru.png",1233,289]},"2":{"kk":["q2-kk.png",1234,526],"ru":["q2-ru.png",1234,548]},"3":{"kk":["q3-kk.png",1230,188],"ru":["q3-ru.png",1222,201]},"4":{"kk":["q4-kk.png",1234,409],"ru":["q4-ru.png",1233,409]}},"s":{"1":[["s1-1.png",1134,844]],"2":[["s2-1.png",1133,794],["s2-2.png",1133,1674]],"3":[["s3-1.png",1133,1188]],"4":[["s4-1.png",1133,1707],["s4-2.png",1133,1765],["s4-3.png",1076,761]]}},"2025-audan-10-t":{"c":{"1":{"kk":["q1-kk.png",1231,305],"ru":["q1-ru.png",1232,306]},"2":{"kk":["q2-kk.png",1233,289],"ru":["q2-ru.png",1220,252]},"3":{"kk":["q3-kk.png",1232,251],"ru":["q3-ru.png",1233,266]},"4":{"kk":["q4-kk.png",1233,514],"ru":["q4-ru.png",1232,514]}},"s":{"1":[["s1-1.png",1171,957]],"2":[["s2-1.png",1132,684],["s2-2.png",1132,1172]],"3":[["s3-1.png",1104,619],["s3-2.png",1132,775]],"4":[["s4-1.png",1133,1013],["s4-2.png",1133,1802],["s4-3.png",1133,1642]]}},"2025-audan-11-t":{"c":{"1":{"kk":["q1-kk.png",1225,441],"ru":["q1-ru.png",1263,479]},"2":{"kk":["q2-kk.png",1241,225],"ru":["q2-ru.png",1253,195]},"3":{"kk":["q3-kk.png",1267,387],"ru":["q3-ru.png",1267,373]},"4":{"kk":["q4-kk.png",1267,566],"ru":["q4-ru.png",1267,572]}},"s":{"1":[["s1-1.png",1133,1642],["s1-2.png",1132,837]],"2":[["s2-1.png",1132,1023],["s2-2.png",1132,834]],"3":[["s3-1.png",1133,924],["s3-2.png",1133,1853],["s3-3.png",1133,1642]],"4":[["s4-1.png",1134,1806],["s4-2.png",1076,1246]]}}};
 
@@ -192,7 +194,7 @@ function round(g, problems) {
     title: 'Физикадан Республикалық олимпиаданың аудандық (қалалық) кезеңі, теориялық тур',
     problems: problems.map((p) => ({
       ...p,
-      cond: { kk: img.c[p.n].kk, ru: img.c[p.n].ru },
+      cond: { kk: [img.c[p.n].kk], ru: [img.c[p.n].ru] },
       sol: img.s[p.n],
       dir,
     })),
@@ -219,8 +221,17 @@ export const THEORY_ROUNDS = [
     problem(DIODE, 4, 7, { t: 3, Q: 4 }),
   ]),
 ];
+// 2026: Республикалық олимпиаданың қорытынды кезеңі (шарттар тек қазақша; әр жауаптың ұпайы деректе жазылған).
+for (const r of RESPA_2026) {
+  const img = IMG26[r.k];
+  THEORY_ROUNDS.push({
+    ...r, kind: 'theory',
+    problems: r.problems.map((p) => ({ ...p, cond: { kk: img.c[p.n] }, sol: img.s[p.n], dir: `/img/olympiad/${r.k}` })),
+  });
+}
 export const THEORY_ROUND = Object.fromEntries(THEORY_ROUNDS.map((r) => [r.k, r]));
 
 // Автоматты тексерілетін ұпай (сызба мен шарттар — өзін-өзі тексеру, оларсыз).
-export const autoMax = (r) => r.problems.reduce((s, p) => s + p.answers.reduce((x, a) => x + a.pts, 0), 0);
-export const fullMax = (r) => r.problems.reduce((s, p) => s + p.pts, 0);
+const r1 = (x) => Math.round(x * 10) / 10;
+export const autoMax = (r) => r1(r.problems.reduce((s, p) => s + p.answers.reduce((x, a) => x + a.pts, 0), 0));
+export const fullMax = (r) => r1(r.problems.reduce((s, p) => s + p.pts, 0));
