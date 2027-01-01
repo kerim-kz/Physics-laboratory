@@ -260,3 +260,59 @@ describe('толық тізбек', () => {
     assert.ok(Math.abs(Rb - 1) < 0.011 && rel(best, 36) < 1e-6);
   });
 });
+
+// ================= 4-топ =================
+import { resistorPair, mixTemp, calorimeter, hydraulic, uTubeH1, uTubeOmega, pulleyForce } from '../public/js/lab3d/physics.js';
+
+describe('резисторларды жалғау', () => {
+  test('тізбектей: R = R₁ + R₂, ток бірдей, U = U₁ + U₂', () => {
+    const c = resistorPair({ U: 12, R1: 4, R2: 8, mode: 'series' });
+    assert.ok(rel(c.R, 12) < 1e-12 && rel(c.I1, c.I2) < 1e-12 && rel(c.U1 + c.U2, 12) < 1e-12 && rel(c.U1 / c.U2, 0.5) < 1e-12);
+  });
+  test('параллель: 1/R = 1/R₁ + 1/R₂, I = I₁ + I₂, R жалпы ең кіші кедергіден кіші', () => {
+    const c = resistorPair({ U: 12, R1: 4, R2: 8, mode: 'parallel' });
+    assert.ok(rel(1 / c.R, 1 / 4 + 1 / 8) < 1e-12 && rel(c.I, c.I1 + c.I2) < 1e-12 && c.R < 4 && rel(c.P, 54) < 1e-12);
+  });
+});
+
+describe('жылу балансы', () => {
+  test('соңғы температура: c₁m₁(θ − t₁) + c₂m₂(θ − t₂) = 0', () => {
+    const C1 = 4200 * 0.5, C2 = 920 * 0.5, th = mixTemp(C1, 20, C2, 80);
+    assert.ok(Math.abs(C1 * (th - 20) + C2 * (th - 80)) < 1e-9 && Math.abs(th - 30.78) < 0.01);
+  });
+  test('шығынсыз калориметрде температуралар θ-ға ұмтылады, Q₁ = Q₂ әр сәтте', () => {
+    const C1 = 2100, C2 = 460, f = calorimeter({ C1, C2, k: 10 });
+    let y = [20, 80];
+    for (let i = 0; i < 20000; i++) { y = rk4(f, 0, y, 0.05); const q1 = C1 * (y[0] - 20), q2 = C2 * (80 - y[1]); assert.ok(Math.abs(q1 - q2) < 1e-6); }
+    assert.ok(Math.abs(y[0] - mixTemp(C1, 20, C2, 80)) < 1e-6 && Math.abs(y[1] - y[0]) < 1e-6);
+  });
+  test('жылу шығынымен су бөлме температурасына қарай суыйды', () => {
+    const f = calorimeter({ C1: 2100, C2: 460, k: 10, k0: 0.3, Troom: 20 });
+    let y = [20, 80]; for (let i = 0; i < 20000; i++) y = rk4(f, 0, y, 0.05);
+    assert.ok(y[0] < mixTemp(2100, 20, 460, 80) - 0.5);
+  });
+});
+
+describe('гидравликалық пресс', () => {
+  test('F₂/F₁ = S₂/S₁, жұмыс сақталады: F₁h₁ = F₂h₂', () => {
+    const c = hydraulic({ S1: 5e-4, S2: 2e-2, F1: 50, h1: 0.1 });
+    assert.ok(rel(c.p, 1e5) < 1e-12 && rel(c.F2, 2000) < 1e-12 && rel(50 * 0.1, c.F2 * c.h2) < 1e-12);
+  });
+});
+
+describe('қатынас ыдыстар', () => {
+  test('ρ₁h₁ = ρ₂h₂: 12 см майға (920) 11,04 см су, 12 см суға 0,88 см сынап', () => {
+    assert.ok(Math.abs(uTubeH1(1000, 920, 0.12) - 0.1104) < 1e-12 && Math.abs(uTubeH1(13600, 1000, 0.12) - 0.12 / 13.6) < 1e-12);
+  });
+  test('U-түтіктегі сұйық бағанының периоды T = 2π√(L/2g)', () => {
+    assert.ok(rel((2 * Math.PI) / uTubeOmega(0.5, 9.81), 2 * Math.PI * Math.sqrt(0.5 / (2 * 9.81))) < 1e-12);
+  });
+});
+
+describe('блоктар', () => {
+  test('n тармақ: F = P/n; жылжымалы блоктың массасы ПӘК-ті азайтады', () => {
+    assert.ok(rel(pulleyForce({ m: 1, n: 1 }), G_EARTH) < 1e-12 && rel(pulleyForce({ m: 1, n: 4 }), G_EARTH / 4) < 1e-12);
+    const F = pulleyForce({ m: 1, n: 4, mMov: 0.2 }), eta = (1 * G_EARTH * 0.1) / (F * 4 * 0.1);
+    assert.ok(Math.abs(eta - 1 / 1.2) < 1e-12);
+  });
+});

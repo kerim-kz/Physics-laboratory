@@ -224,3 +224,34 @@ export function fullCircuit({ E, r, R }) {
   const I = E / (R + r);
   return { I, U: I * R, Pout: I * I * R, Ptot: E * I, eta: R / (R + r), Isc: E / r };
 }
+
+// ================= 4-топ =================
+// ---------- резисторларды жалғау ----------
+export function resistorPair({ U, R1, R2, mode }) {
+  if (mode === 'series') { const R = R1 + R2, I = U / R; return { R, I, I1: I, I2: I, U1: I * R1, U2: I * R2, P: U * I }; }
+  const R = (R1 * R2) / (R1 + R2);
+  return { R, I: U / R, I1: U / R1, I2: U / R2, U1: U, U2: U, P: (U * U) / R };
+}
+// ---------- жылу балансы (калориметр) ----------
+// Соңғы температура: c₁m₁(θ − t₁) + c₂m₂(θ − t₂) = 0.
+export const mixTemp = (C1, t1, C2, t2) => (C1 * t1 + C2 * t2) / (C1 + C2);
+// Жылу алмасу (Ньютонның суыну заңы): дене → су қуаты kA(T_д − T_с), су → бөлме қуаты k₀(T_с − T_б).
+// C₁, C₂ — жылу сыйымдылықтары (Дж/К). Кіші қадамдармен RK4 әдісі.
+export function calorimeter({ C1, C2, k, k0 = 0, Troom = 20 }) {
+  return (t, [a, b]) => { const q = k * (b - a); return [(q - k0 * (a - Troom)) / C1, -q / C2]; };
+}
+// ---------- гидравликалық пресс ----------
+// Паскаль заңы: p = F₁/S₁ = F₂/S₂. Сұйық сығылмайды: S₁h₁ = S₂h₂, сондықтан F₁h₁ = F₂h₂.
+export function hydraulic({ S1, S2, F1, h1 }) {
+  const p = F1 / S1;
+  return { p, F2: p * S2, h2: (h1 * S1) / S2 };
+}
+// ---------- қатынас ыдыстар (U-түтік) ----------
+// Шекара деңгейіндегі қысымдар тең: ρ₁gh₁ = ρ₂gh₂ ⇒ h₁ = ρ₂h₂/ρ₁. Бағанның тербеліс жиілігі ω² = 2g/L.
+export const uTubeH1 = (rho1, rho2, h2) => (rho2 * h2) / rho1;
+export const uTubeOmega = (L, g = G_EARTH) => Math.sqrt((2 * g) / L);
+// ---------- блоктар ----------
+// Арқанның керілуі бүкіл бойында бірдей (үйкеліссіз блок): n тармақ жүкті ұстайды, F = (m + m_жылжымалы)g / n.
+export function pulleyForce({ m, n, mMov = 0, g = G_EARTH }) {
+  return ((m + mMov) * g) / n;
+}
