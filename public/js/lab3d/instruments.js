@@ -274,7 +274,7 @@ export function resistorBoard(R = 10) {
   for (const [x, c] of bands) { const b = mesh(new THREE.CylinderGeometry(0.0082, 0.0082, 0.003, 24), new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }), x, 0.03, 0); b.rotation.z = Math.PI / 2; g.add(b); }
   const lead = MAT.metal('steel');
   for (const s of [-1, 1]) { const l = mesh(new THREE.CylinderGeometry(0.0006, 0.0006, 0.02, 8), lead, s * 0.035, 0.03, 0); l.rotation.z = Math.PI / 2; g.add(l); }
-  const lbl = MAT.drawTexture(256, 64, (c, w, h, r = R) => { c.fillStyle = '#2a2015'; c.font = `700 40px ${MONO}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(Math.round(r) + ' Ом', w / 2, h / 2); });
+  const lbl = MAT.drawTexture(256, 64, (c, w, h, r = R) => { c.fillStyle = '#2a2015'; c.font = `700 40px ${MONO}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(r >= 1000 ? `${+(r / 1000).toFixed(1)} кОм` : Math.round(r) + ' Ом', w / 2, h / 2); });
   const lm = mesh(new THREE.PlaneGeometry(0.05, 0.0125), new THREE.MeshBasicMaterial({ map: lbl.tex, transparent: true }), 0, 0.0122, 0.024); lm.rotation.x = -Math.PI / 2; lm.userData.shadow = false; g.add(lm);
   const terms = [];
   for (const s of [-1, 1]) { const t = new THREE.Group(); t.add(mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.014, 16), MAT.metal('brass'), 0, 0.019, 0)); t.position.set(s * 0.05, 0, 0); g.add(t); terms.push(t); }

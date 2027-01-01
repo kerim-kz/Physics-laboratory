@@ -47,7 +47,7 @@ export default function (lab) {
   const bottomY = TABLE_Y + 0.014, A = Math.PI * RI * RI;
   const water = new THREE.Mesh(new THREE.CylinderGeometry(RI - 0.0005, RI - 0.0005, 1, 64), lab.MAT.liquid(lab.quality)); water.userData.shadow = false; water.renderOrder = 1; lab.add(water);
   // денені ілетін штатив (калориметрдің артында, лапкасы алға қарайды)
-  const st = I.stand({ height: 0.6, armLen: 0.2 }); st.group.rotation.y = -Math.PI / 2; st.group.position.set(CX, TABLE_Y, Z - (st.armLen + 0.01)); st.setClamp(0.52); lab.add(st.group);
+  const st = I.stand({ height: 0.6, armLen: 0.2 }); st.group.rotation.y = -Math.PI / 2; st.group.position.set(CX, TABLE_Y, Z - (st.rodX + st.armLen + 0.01)); st.setClamp(0.52); lab.add(st.group);
   const thread = I.string(1); lab.add(thread.mesh);
   // дене (цилиндр, h = 2r) не ыстық су құйылған стақан
   const bodyM = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 48)); lab.add(bodyM);
