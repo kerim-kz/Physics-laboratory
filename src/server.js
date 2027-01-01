@@ -73,6 +73,7 @@ export function createApp() {
   };
   const vendorOpts = { maxAge: config.isProd ? '7d' : 0, fallthrough: true };
   app.use(express.static(path.join(root, 'public'), staticOpts));
+  app.use('/vendor/three', express.static(nm('three/build'), vendorOpts));
   app.use('/vendor/katex', express.static(nm('katex/dist'), vendorOpts));
   app.use('/vendor/fonts/sans', express.static(nm('@fontsource/ibm-plex-sans'), vendorOpts));
   app.use('/vendor/fonts/serif', express.static(nm('@fontsource/ibm-plex-serif'), vendorOpts));

@@ -1304,3 +1304,54 @@ a.og-card:hover{border-color:var(--accent)}
 .btile:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--gc) 50%,#000)}
 .btile.in{background:color-mix(in srgb,var(--gc) 12%,#fff)}.btile.used{opacity:.25;box-shadow:none}
 @media (max-width:760px){.mwrap,.xwrap{grid-template-columns:1fr}.mside{order:-1}.mladder{grid-template-columns:repeat(4,1fr);font-size:11px}.tsetup{grid-template-columns:1fr}}
+
+/* ---------- 3D зертхана (public/js/lab3d) ---------- */
+.lab3d{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,22%);grid-template-rows:auto auto;gap:10px;margin:0 0 16px}
+.lab3d[hidden]{display:none}
+.l3-stage{position:relative;grid-column:1;grid-row:1;height:min(78vh,760px);min-height:420px;border-radius:14px;overflow:hidden;background:#cfd6d2;border:1px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none}
+.l3-canvas{display:block;width:100%;height:100%;outline:none}
+.l3-canvas:focus-visible{box-shadow:inset 0 0 0 3px var(--accent)}
+.l3-side{grid-column:2;grid-row:1 / span 3;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;overflow:auto;max-height:calc(min(78vh,760px) + 64px);display:flex;flex-direction:column;gap:8px}
+.l3-side h2{font-size:15px;margin:6px 0 2px}
+.l3-bar{grid-column:1;grid-row:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.l3-bar .grow{flex:1}
+.l3-views{display:flex;flex-wrap:wrap;gap:6px}
+.l3-controls{display:flex;flex-direction:column;gap:10px}
+.l3-ctl{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.l3-ctl-h{display:flex;justify-content:space-between;gap:8px;font-weight:500}
+.l3-ctl output{white-space:nowrap;color:var(--accent)}
+.l3-ctl input[type=range]{width:100%;min-height:28px}
+.l3-ctl select{width:100%;min-height:34px}
+.l3-check{flex-direction:row;align-items:center;gap:8px}
+.l3-check input{width:20px;height:20px}
+.l3-readouts .readout{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.l3-readouts .readout b{white-space:nowrap}
+.l3-charts{grid-column:1;grid-row:3;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.l3-charts .l3-chart{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.l3-chart{margin:0}
+.l3-chart figcaption{font-size:12px;font-weight:600;margin-bottom:2px}
+.l3-chart canvas{display:block;width:100%;height:170px;background:var(--surface-2,#f5f7f6);border-radius:8px}
+.l3-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.l3-tag{position:absolute;left:0;top:0;padding:2px 7px;border-radius:6px;background:rgba(18,24,28,.78);color:#fff;font:600 12px/1.4 "IBM Plex Mono",monospace;white-space:nowrap}
+.l3-hud{position:absolute;right:8px;top:8px;padding:2px 8px;border-radius:6px;background:rgba(18,24,28,.55);color:#fff;font:500 11px "IBM Plex Mono",monospace;pointer-events:none}
+.l3-tip{position:absolute;left:8px;bottom:8px;right:8px;padding:5px 10px;border-radius:8px;background:rgba(18,24,28,.6);color:#fff;font-size:12px;pointer-events:none;width:fit-content;max-width:calc(100% - 16px)}
+.l3-loading{position:absolute;inset:0;display:grid;place-items:center;background:rgba(207,214,210,.92);font-weight:600;color:#25323a}
+.l3-spin{display:inline-block;width:16px;height:16px;border:3px solid #25323a33;border-top-color:#25323a;border-radius:50%;animation:l3spin .8s linear infinite;vertical-align:-3px;margin-right:6px}
+@keyframes l3spin{to{transform:rotate(360deg)}}
+.l3-dragging .l3-canvas{cursor:grabbing!important}
+.l3-note{margin:4px 0 0}
+.lab3d-switch{margin:0 0 10px}
+.lab3d-note{margin:0 0 8px}
+.lab3d:fullscreen{background:var(--bg,#eef1f0);padding:10px;margin:0;grid-template-rows:1fr auto}
+.lab3d:fullscreen .l3-stage{height:auto}
+.lab3d:fullscreen .l3-side{max-height:none}
+@media (max-width:900px){
+  .lab3d{grid-template-columns:minmax(0,1fr)}
+  .l3-stage{height:62vh;min-height:320px}
+  .l3-side{grid-column:1;grid-row:3;max-height:none}
+  .l3-charts{grid-row:4}
+  .l3-bar .btn{padding:8px 10px}
+}
+@media (pointer:coarse){.l3-bar .btn{min-height:44px}}
+
+.l3-tip{transition:opacity .6s}.l3-tip.l3-tip-off{opacity:0;pointer-events:none}
