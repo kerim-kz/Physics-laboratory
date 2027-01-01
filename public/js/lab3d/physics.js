@@ -255,3 +255,46 @@ export const uTubeOmega = (L, g = G_EARTH) => Math.sqrt((2 * g) / L);
 export function pulleyForce({ m, n, mMov = 0, g = G_EARTH }) {
   return ((m + mMov) * g) / n;
 }
+
+// ================= 5-топ =================
+export const MU0 = 4e-7 * Math.PI; // Гн/м
+// ---------- бір өлшемді соқтығысу (e — қалпына келу коэффициенті: 1 — серпімді, 0 — жабысып қалады) ----------
+export function collide({ m1, v1, m2, v2, e = 1 }) {
+  const M = m1 + m2, vc = (m1 * v1 + m2 * v2) / M, dv = v1 - v2;
+  return { u1: vc - (e * m2 * dv) / M, u2: vc + (e * m1 * dv) / M };
+}
+// ---------- көкжиекке бұрыш жасай лақтыру (ауа кедергісіз, h₀ биіктіктен) ----------
+export function projectile({ v0, a, h0 = 0, g = G_EARTH }) {
+  const vx = v0 * Math.cos(a), vy = v0 * Math.sin(a), T = (vy + Math.sqrt(vy * vy + 2 * g * h0)) / g;
+  return { T, L: vx * T, H: h0 + (vy * vy) / (2 * g), vx, vy };
+}
+// Ауа кедергісімен: шардың күй векторы [x, y, vx, vy] үшін туынды.
+export function ballFlight({ m, r, g = G_EARTH, air = true }) {
+  return (t, [, , vx, vy]) => {
+    const v = Math.hypot(vx, vy), F = air && v > 0 ? sphereDrag(r, v) : 0;
+    return [vx, vy, (-F * vx) / (v || 1) / m, -g - (F * vy) / (v || 1) / m];
+  };
+}
+// ---------- электромагнит ----------
+// Өзектің ұшындағы индукция (қанығумен): B = B_s·th(μ₀μNI / (l·B_s)); тарту күші F = B²S / (2μ₀).
+// Қыстырғыштар тізбегін бірінші қыстырғыш ұстайды, сондықтан n = ⌊F / (m_қ g)⌋. μ мен S — тәжірибеге сай алынған тиімді мәндер.
+export function electromagnet({ N, I, core = true, l = 0.05, mu = 60, Bs = 1.6, S = 2.5e-6, mClip = 5e-4, g = G_EARTH }) {
+  const B = Bs * Math.tanh((MU0 * (core ? mu : 1) * N * I) / (l * Bs)), F = (B * B * S) / (2 * MU0);
+  return { B, F, n: Math.floor(F / (mClip * g)) };
+}
+// ---------- меншікті жылусыйымдылық: Q = cmΔt, мұз балқуы λ = 3,3·10⁵ Дж/кг ----------
+// Q жылу берілгенде заттың температурасы (мұз −20 °C-тан: қызу → 0 °C-та балқу → су ретінде қызу); boil — қайнау температурасы (су 100 °C).
+export function heatSubstance(Q, { c, m, t0 = 20, ice = false, lambda = 3.3e5, cw = 4200, boil }) {
+  if (!ice) return Math.min(boil ?? Infinity, t0 + Q / (c * m));
+  const q1 = c * m * (0 - t0);
+  if (Q <= q1) return t0 + Q / (c * m);
+  if (Q <= q1 + lambda * m) return 0;
+  return Math.min(boil ?? 100, (Q - q1 - lambda * m) / (cw * m));
+}
+// ---------- RC тізбегі ----------
+export function rc({ E, R, C, t, mode = 'charge', U0 = 0 }) {
+  const tau = R * C, k = Math.exp(-t / tau);
+  const U = mode === 'charge' ? E + (U0 - E) * k : U0 * k;
+  const I = mode === 'charge' ? (E - U) / R : U / R;
+  return { tau, U, I, q: C * U, W: (C * U * U) / 2 };
+}

@@ -316,3 +316,63 @@ describe('блоктар', () => {
     assert.ok(Math.abs(eta - 1 / 1.2) < 1e-12);
   });
 });
+
+// ================= 5-топ =================
+import { collide, projectile, ballFlight, electromagnet, heatSubstance, rc } from '../public/js/lab3d/physics.js';
+
+describe('соқтығысу', () => {
+  test('серпімді: импульс пен энергия сақталады; массалары тең болса жылдамдықтар алмасады', () => {
+    const { u1, u2 } = collide({ m1: 1, v1: 0.6, m2: 1, v2: -0.5, e: 1 });
+    assert.ok(Math.abs(u1 + 0.5) < 1e-12 && Math.abs(u2 - 0.6) < 1e-12);
+    const c = collide({ m1: 1.3, v1: 0.8, m2: 0.7, v2: -0.2, e: 1 });
+    assert.ok(Math.abs(1.3 * c.u1 + 0.7 * c.u2 - (1.3 * 0.8 - 0.7 * 0.2)) < 1e-12 && Math.abs(1.3 * c.u1 ** 2 + 0.7 * c.u2 ** 2 - (1.3 * 0.64 + 0.7 * 0.04)) < 1e-12);
+  });
+  test('серпімсіз: бірге қозғалады u = (m₁v₁ + m₂v₂)/(m₁ + m₂)', () => {
+    const { u1, u2 } = collide({ m1: 1, v1: 0.6, m2: 2, v2: 0, e: 0 });
+    assert.ok(Math.abs(u1 - 0.2) < 1e-12 && Math.abs(u2 - 0.2) < 1e-12);
+  });
+});
+
+describe('көкжиекке бұрыш жасай лақтыру', () => {
+  test('h₀ = 0 болса L = v₀²sin2α/g, ең алыс 45°-та', () => {
+    const p = projectile({ v0: 3, a: Math.PI / 4, g: 9.81 });
+    assert.ok(rel(p.L, 9 / 9.81) < 1e-12);
+  });
+  test('ауа кедергісінсіз интегралдау формуламен сәйкес келеді', () => {
+    const v0 = 3, a = Math.PI / 6, h0 = 0.95, th = projectile({ v0, a, h0 });
+    const f = ballFlight({ m: 0.064, r: 0.0125, air: false });
+    let y = [0, h0, v0 * Math.cos(a), v0 * Math.sin(a)], t = 0;
+    while (y[1] > 0) { y = rk4(f, t, y, 1e-4); t += 1e-4; }
+    assert.ok(Math.abs(t - th.T) < 2e-4 && Math.abs(y[0] - th.L) < 1e-3);
+  });
+});
+
+describe('электромагнит', () => {
+  test('өзекпен I·N артқан сайын қыстырғыш көбейеді, өзексіз бірде-біреуі көтерілмейді', () => {
+    const n = (N, I, core = true) => electromagnet({ N, I, core }).n;
+    assert.ok(n(50, 1) <= n(100, 1) && n(100, 1) < n(200, 1) && n(100, 2) > n(100, 1) && n(200, 2, false) === 0);
+  });
+  test('қанығу: B өсуі баяулайды, B < B_s', () => {
+    const B = (I) => electromagnet({ N: 200, I }).B;
+    assert.ok(B(2) < 1.6 && B(2) - B(1.5) < B(1) - B(0.5));
+  });
+});
+
+describe('меншікті жылусыйымдылық', () => {
+  test('Δt = Q/(cm)', () => {
+    assert.ok(Math.abs(heatSubstance(5200, { c: 4200, m: 0.2 }) - (20 + 5200 / 840)) < 1e-12);
+  });
+  test('мұз: 0 °C-та балқу кезінде температура тұрақты, одан кейін су ретінде қызады', () => {
+    const o = { c: 2100, m: 0.2, t0: -20, ice: true };
+    assert.ok(heatSubstance(8400, o) === 0 && heatSubstance(8400 + 30000, o) === 0 && Math.abs(heatSubstance(8400 + 66000 + 8400, o) - 10) < 1e-9);
+  });
+});
+
+describe('RC тізбегі', () => {
+  test('t = τ: зарядталу 63,2 %, разрядталу 36,8 %; I(0) = E/R', () => {
+    const p = { E: 9, R: 1e4, C: 5e-4 };
+    assert.ok(Math.abs(rc({ ...p, t: 5 }).U / 9 - (1 - Math.exp(-1))) < 1e-12);
+    assert.ok(Math.abs(rc({ ...p, t: 5, mode: 'discharge', U0: 9 }).U / 9 - Math.exp(-1)) < 1e-12);
+    assert.ok(rel(rc({ ...p, t: 0 }).I, 9e-4) < 1e-12);
+  });
+});

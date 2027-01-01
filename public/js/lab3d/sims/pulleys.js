@@ -37,7 +37,7 @@ export default function (lab) {
   lab.note('Қозғалмайтын блок күштен ұтыс бермейді, тек күштің бағытын өзгертеді. Жылжымалы блок күштен 2 есе ұтыс береді, бірақ арқанды 2 есе ұзақ тарту керек. Блоктың массасын қоссаң, F·s > P·h болады: ПӘК 100 %-дан кем.');
 
   // ---------- штатив (ұзын иінді) ----------
-  const st = I.stand({ height: 0.98, armLen: 0.31 }); st.group.position.set(TIP - (st.armLen + 0.01), TABLE_Y, 0); st.setClamp(YA - TABLE_Y); lab.add(st.group);
+  const st = I.stand({ height: 0.98, armLen: 0.31 }); st.group.position.set(TIP - (st.rodX + st.armLen + 0.01), TABLE_Y, 0); st.setClamp(YA - TABLE_Y); lab.add(st.group);
   // ---------- блок моделі ----------
   const alu = lab.MAT.metal('aluminum'), steel = lab.MAT.metal('steel'), cheekM = lab.MAT.painted(0x2f3a44, 0.5);
   function pulley(hookUp) {
