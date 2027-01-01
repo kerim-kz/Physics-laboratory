@@ -383,7 +383,7 @@ export async function createLab(host, o = {}) {
   function refreshReadouts() {
     if (!readFn) return;
     const v = readFn();
-    readDefs.forEach((d, i) => { const x = v[d.key]; readEls[i].textContent = typeof x === 'string' ? x : fmt(x, d.digits ?? 2) + (d.unit && x !== null && x !== undefined ? ' ' + d.unit : ''); });
+    readDefs.forEach((d, i) => { const x = v[d.key]; readEls[i].classList.toggle('l3-text', typeof x === 'string'); readEls[i].textContent = typeof x === 'string' ? x : fmt(x, d.digits ?? 2) + (d.unit && x !== null && x !== undefined ? ' ' + d.unit : ''); });
   }
   const charts = [];
   function chart(opts) { const c = makeChart(chartsBox, opts); charts.push(c); return c; }

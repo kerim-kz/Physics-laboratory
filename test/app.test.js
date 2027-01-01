@@ -128,7 +128,8 @@ describe('ашық беттер', () => {
       assert.match(p3.text, /<script type="module" src="\/js\/lab3d\/boot\.js\?v=[0-9a-f]{10}"><\/script>/);
       assert.match(p3.text, /id="simCanvas"/, '2D нұсқа резерв ретінде қалады');
     }
-    assert.doesNotMatch((await c.get('/sims/lens')).text, /lab3d/);
+    const only2d = SIMS.find((s) => !SIMS3D.has(s.k)).k; // 3D нұсқасы жоқ симуляцияда модуль жүктелмейді
+    assert.doesNotMatch((await c.get(`/sims/${only2d}`)).text, /lab3d/);
     const three = await c.get('/vendor/three/three.module.js');
     assert.equal(three.status, 200);
     assert.match(three.res.headers.get('content-type'), /javascript/);

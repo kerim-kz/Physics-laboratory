@@ -150,3 +150,46 @@ export function periodMeter() {
     },
   };
 }
+
+// ================= 2-топ =================
+// ---------- үйкеліс (тыныштық / сырғанау) ----------
+// Тыныштықта: |F| ≤ μ_т N болса, дене қозғалмайды (үйкеліс F-ті дәл теңгереді). Әйтпесе a = (F − μ_с N·sign v)/m.
+// Қадам ішінде жылдамдық таңбасы ауысса, дене тоқтайды (сырғанау үйкелісі қозғалысты кері бұрмайды).
+export function frictionStep([x, v], dt, { m, F, muS, muK, g = G_EARTH }) {
+  const N = m * g;
+  if (Math.abs(v) < 1e-9) {
+    if (Math.abs(F) <= muS * N) return { y: [x, 0], f: -F, moving: false };
+    const a = (F - Math.sign(F) * muK * N) / m;
+    return { y: [x + 0.5 * a * dt * dt, a * dt], f: -Math.sign(F) * muK * N, moving: true };
+  }
+  const fk = -Math.sign(v) * muK * N, a = (F + fk) / m, v2 = v + a * dt;
+  if (Math.sign(v2) !== Math.sign(v) && Math.abs(F) <= muS * N) { const tt = -v / a; return { y: [x + v * tt + 0.5 * a * tt * tt, 0], f: fk, moving: false }; }
+  return { y: [x + v * dt + 0.5 * a * dt * dt, v2], f: fk, moving: true };
+}
+// ---------- көлбеу жазықтық ----------
+// tg α ≤ μ болса, дене тыныштықта; әйтпесе a = g(sin α − μ cos α).
+export const inclineAccel = (alpha, mu, g = G_EARTH) => (Math.tan(alpha) <= mu + 1e-12 ? 0 : g * (Math.sin(alpha) - mu * Math.cos(alpha)));
+// ---------- ауада құлау (y — төмен қарай жүрілген жол) ----------
+export function fallBody({ m, r, g = G_EARTH, air = true, cd = 0.47 }) {
+  return (t, [y, v]) => [v, g - (air ? sphereDrag(r, v, RHO_AIR, cd) / m : 0)];
+}
+// ---------- геометриялық оптика ----------
+// Снеллиус заңы: n₁ sin α = n₂ sin β; n₁ > n₂ болғанда шекті бұрыш α₀ = arcsin(n₂/n₁).
+export function snell(n1, n2, a) {
+  const s = (n1 * Math.sin(a)) / n2;
+  return { tir: s > 1, b: s > 1 ? null : Math.asin(s), crit: n1 > n2 ? Math.asin(n2 / n1) : null };
+}
+// Френель формулалары (поляризацияланбаған жарық): шағылу коэффициенті R = (R_s + R_p)/2.
+export function fresnelR(n1, n2, a) {
+  const { tir, b } = snell(n1, n2, a);
+  if (tir) return 1;
+  const ca = Math.cos(a), cb = Math.cos(b);
+  const rs = (n1 * ca - n2 * cb) / (n1 * ca + n2 * cb), rp = (n2 * ca - n1 * cb) / (n2 * ca + n1 * cb);
+  return (rs * rs + rp * rp) / 2;
+}
+// Жұқа линза: 1/F = 1/d + 1/f (F < 0 — шашыратқыш). f < 0 — жорамал кескін. Ұлғайту Γ = f/d (теріс — төңкерілген).
+export function thinLens(F, d) {
+  if (Math.abs(d - F) < 1e-9) return { f: Infinity, G: Infinity, real: false, inf: true };
+  const f = (F * d) / (d - F);
+  return { f, G: -f / d, real: f > 0, inf: false };
+}
