@@ -324,7 +324,7 @@ export function wire({ color = 0xb71c1c, slack = 1.25, radius = 0.0018 } = {}) {
 }
 
 // ---------- мензурка / шыны ыдыс (бөліктері бар) және ішіндегі сұйық ----------
-export function beaker(q, { r = 0.04, h = 0.16, wall = 0.0022, vmax = 700, step = 10, label = 'мл' } = {}) {
+export function beaker(q, { r = 0.04, h = 0.16, wall = 0.0022, vmax = 700, step = 10, label = 'мл', big = 100, midStep = 50 } = {}) {
   const g = new THREE.Group(); g.name = 'beaker';
   const prof = [[0.0001, 0], [r, 0], [r, h], [r + 0.003, h + 0.002], [r - wall + 0.002, h + 0.003], [r - wall, h], [r - wall, wall], [0.0001, wall]];
   const gl = mesh(lathe(prof, 64), MAT.glass(q, { thickness: 0.002 })); gl.userData.shadow = false; g.add(gl);
@@ -334,9 +334,9 @@ export function beaker(q, { r = 0.04, h = 0.16, wall = 0.0022, vmax = 700, step 
     c.clearRect(0, 0, w, hh); c.fillStyle = 'rgba(245,250,255,0.95)'; c.strokeStyle = 'rgba(245,250,255,0.95)';
     const Y = (v) => hh - ((v * ml) / A / (h - wall)) * hh;
     for (let v = step; v <= vmax + 1e-9; v += step) {
-      const big = v % 100 === 0, mid = v % 50 === 0; c.lineWidth = big ? 5 : 3;
-      c.beginPath(); c.moveTo(w * 0.3, Y(v)); c.lineTo(w * (big ? 0.72 : mid ? 0.6 : 0.5), Y(v)); c.stroke();
-      if (big) { c.font = `600 44px ${MONO}`; c.textBaseline = 'middle'; c.fillText(String(v), w * 0.75, Y(v)); }
+      const isBig = v % big === 0, mid = v % midStep === 0; c.lineWidth = isBig ? 5 : 3;
+      c.beginPath(); c.moveTo(w * 0.3, Y(v)); c.lineTo(w * (isBig ? 0.72 : mid ? 0.6 : 0.5), Y(v)); c.stroke();
+      if (isBig) { c.font = `600 44px ${MONO}`; c.textBaseline = 'middle'; c.fillText(String(v), w * 0.75, Y(v)); }
     }
     c.font = `700 40px ${FONT}`; c.fillText(label, w * 0.32, 40);
   });

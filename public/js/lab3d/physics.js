@@ -193,3 +193,34 @@ export function thinLens(F, d) {
   const f = (F * d) / (d - F);
   return { f, G: -f / d, real: f > 0, inf: false };
 }
+
+// ================= 3-топ =================
+// ---------- Атвуд машинасы ----------
+// Блок — біртекті диск (J = ½M_б R²), жіп сырғанамайды: a = (m₁ − m₂)g / (m₁ + m₂ + M_б/2).
+// Жіптің екі жағындағы керілу әртүрлі: T₁ = m₁(g − a), T₂ = m₂(g + a). Салмақсыз блокта T₁ = T₂ = 2m₁m₂g/(m₁ + m₂).
+export function atwood({ m1, m2, g = G_EARTH, Mp = 0 }) {
+  const a = ((m1 - m2) * g) / (m1 + m2 + Mp / 2);
+  return { a, T1: m1 * (g - a), T2: m2 * (g + a) };
+}
+// ---------- иінтірек ----------
+// Тірек нүктесі білеуше осінен e қашықтықта жоғары: θ бұрышында жүктер моменті M = g cos θ (m₂l₂ − m₁l₁),
+// ауырлық центрінің қалпына келтіретін моменті −g e sin θ Σm. Тепе-теңдік бұрышы: tg θ = (m₂l₂ − m₁l₁)/(e Σm).
+export function leverEq({ m1, l1, m2, l2, mb, e }) {
+  return Math.atan(((m2 * l2 - m1 * l1)) / (e * (mb + m1 + m2)));
+}
+export function leverAccel(th, om, { m1, l1, m2, l2, mb, L, e, c = 0.6, g = G_EARTH }) {
+  const J = (mb * L * L) / 12 + mb * e * e + m1 * (l1 * l1 + e * e) + m2 * (l2 * l2 + e * e);
+  const tau = g * Math.cos(th) * (m2 * l2 - m1 * l1) - g * e * Math.sin(th) * (mb + m1 + m2) - c * om;
+  return tau / J; // θ > 0 — оң жағы төмен
+}
+// ---------- блок арқылы асылған жүк тартатын арбаша ----------
+// M a = T − μMg, m a = m g − T ⇒ a = (m − μM)g / (M + m), T = m(g − a). μ = 0 болса T = M a.
+export function cartHanging({ M, m, g = G_EARTH, mu = 0 }) {
+  const a = Math.max(0, ((m - mu * M) * g) / (M + m));
+  return { a, T: m * (g - a) };
+}
+// ---------- толық тізбек үшін Ом заңы ----------
+export function fullCircuit({ E, r, R }) {
+  const I = E / (R + r);
+  return { I, U: I * R, Pout: I * I * R, Ptot: E * I, eta: R / (R + r), Isc: E / r };
+}

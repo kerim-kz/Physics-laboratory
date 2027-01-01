@@ -211,3 +211,52 @@ describe('жұқа линза', () => {
     const c = thinLens(0.05, 0.1); assert.ok(Math.abs(c.f - 0.1) < 1e-12 && Math.abs(c.G + 1) < 1e-12);
   });
 });
+
+// ================= 3-топ =================
+import { atwood, leverEq, leverAccel, cartHanging, fullCircuit } from '../public/js/lab3d/physics.js';
+
+describe('Атвуд машинасы', () => {
+  test('жеңіл блок: a = (m₁ − m₂)g/(m₁ + m₂), T = 2m₁m₂g/(m₁ + m₂)', () => {
+    const { a, T1, T2 } = atwood({ m1: 0.3, m2: 0.2 });
+    assert.ok(rel(a, (0.1 * G_EARTH) / 0.5) < 1e-12 && rel(T1, (2 * 0.06 * G_EARTH) / 0.5) < 1e-12 && rel(T1, T2) < 1e-12);
+  });
+  test('массалы блок (диск) үдеуді азайтады: a = (m₁ − m₂)g/(m₁ + m₂ + M/2), T₁ − T₂ = (M/2)a', () => {
+    const { a, T1, T2 } = atwood({ m1: 0.3, m2: 0.2, Mp: 0.4 });
+    assert.ok(rel(a, (0.1 * G_EARTH) / 0.7) < 1e-12 && rel(T1 - T2, 0.2 * a) < 1e-9);
+  });
+});
+
+describe('иінтірек', () => {
+  const base = { mb: 0.3, L: 1.24, e: 0.018 };
+  test('M₁ = M₂ болса, тепе-теңдік бұрышы 0 және көлденең күйде үдеу жоқ', () => {
+    assert.equal(leverEq({ ...base, m1: 1, l1: 0.4, m2: 2, l2: 0.2 }), 0);
+    assert.ok(Math.abs(leverAccel(0, 0, { ...base, m1: 1, l1: 0.4, m2: 2, l2: 0.2 })) < 1e-12);
+  });
+  test('ауырлау жақ төмен бұрылады, бұрылған иінтірек қайта көлденеңге оралуға ұмтылады', () => {
+    assert.ok(leverAccel(0, 0, { ...base, m1: 1, l1: 0.4, m2: 2, l2: 0.3 }) > 0);
+    assert.ok(leverAccel(0.1, 0, { ...base, m1: 1, l1: 0.3, m2: 1, l2: 0.3 }) < 0);
+  });
+});
+
+describe('арбаша мен асылған жүк', () => {
+  test('үйкеліссіз: a = mg/(M + m), датчик күші T = Ma', () => {
+    const { a, T } = cartHanging({ M: 0.8, m: 0.08 });
+    assert.ok(rel(a, (0.08 * G_EARTH) / 0.88) < 1e-12 && rel(T, 0.8 * a) < 1e-12);
+  });
+  test('үйкеліспен: T − μMg = Ma, mg − T = ma', () => {
+    const { a, T } = cartHanging({ M: 0.8, m: 0.08, mu: 0.003 });
+    assert.ok(Math.abs(T - 0.003 * 0.8 * G_EARTH - 0.8 * a) < 1e-12 && Math.abs(0.08 * G_EARTH - T - 0.08 * a) < 1e-12);
+  });
+});
+
+describe('толық тізбек', () => {
+  test('I = ε/(R + r), U = ε − Ir, εI = I²R + I²r', () => {
+    const c = fullCircuit({ E: 12, r: 1, R: 5 });
+    assert.ok(rel(c.I, 2) < 1e-12 && rel(c.U, 12 - 2 * 1) < 1e-12 && rel(c.Ptot, c.Pout + 4 * 1) < 1e-12);
+  });
+  test('пайдалы қуат R = r болғанда ең үлкен: P_max = ε²/(4r)', () => {
+    let best = 0, Rb = 0;
+    for (let R = 0; R <= 50; R += 0.01) { const p = fullCircuit({ E: 12, r: 1, R }).Pout; if (p > best) { best = p; Rb = R; } }
+    assert.ok(Math.abs(Rb - 1) < 0.011 && rel(best, 36) < 1e-6);
+  });
+});
