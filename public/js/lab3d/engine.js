@@ -337,7 +337,7 @@ export async function createLab(host, o = {}) {
 
   // ---------- басқару панелі ----------
   const P = {};
-  const inputs = {};
+  const inputs = {}, whens = [];
   function controls(defs, onChange) {
     const box = el('div', 'l3-controls');
     for (const c of defs) {
@@ -366,8 +366,11 @@ export async function createLab(host, o = {}) {
         b.addEventListener('click', () => onChange(c.key, null)); row.appendChild(b);
       }
       if (c.note) row.appendChild(el('small', 'muted', c.note));
+      if (c.when) whens.push([row, c.when]);
       box.appendChild(row);
     }
+    const sync = () => whens.forEach(([r, f]) => { r.hidden = !f(P); });
+    box.addEventListener('input', sync); box.addEventListener('change', sync); sync();
     side.appendChild(el('h2', '', 'Параметрлер')); side.appendChild(box);
     return P;
   }
