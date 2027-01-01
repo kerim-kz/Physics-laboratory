@@ -4,6 +4,7 @@ import { FORMULAS } from '../data/formulas.js';
 import { LABS } from '../data/labs.js';
 import { PREDICT } from '../data/sim-predict.js';
 import { SIM, SIMS } from '../data/sims.js';
+import { SIMS3D } from '../data/sims3d.js';
 import { TEXTBOOK, TEXTBOOK_GRADES, chapterTitle } from '../data/textbook.js';
 import { html } from '../lib/html.js';
 import { icon } from '../lib/icons.js';
@@ -117,12 +118,16 @@ router.get('/sims/:k', asyncH(async (req, res) => {
   const build = buildLink(s);
   await page(req, res, {
     title: s.t, active: 'sims', katex: true,
+    modules: SIMS3D.has(s.k) ? ['/js/lab3d/boot.js'] : [],
     scripts: ['/js/sims/kit.js', '/js/sims/real.js', ...(s.js || []).map((x) => `/js/sims/${x}.js`), `/js/sims/${s.k}.js`, '/js/formulas.js', '/js/simguide.js'],
     body: html`
       <div class="view">
         <div class="crumbs"><a href="/sims">Симуляциялар</a><span>/</span><span>${sec.name}</span></div>
         <div class="vhead"><div><p class="eyebrow">${sec.name} · ${s.g}-сынып</p><h1>${s.t}</h1><p>${s.d}</p></div></div>
         ${(req.lang || 'kk') === 'kk' ? predictBlock(s) : ''}
+        ${SIMS3D.has(s.k) ? html`<section class="lab3d" id="lab3d" data-sim="${s.k}" hidden></section>
+        <p class="lab3d-note muted small" id="lab3dNote" hidden></p>
+        <p class="lab3d-switch"><button class="btn" type="button" id="to3d" hidden>${icon('sim', 15)} 3D зертханада ашу</button></p>` : ''}
         <div class="simwrap">
           <section class="panel simstage">
             <p class="simhint" id="simHint" hidden>${icon('target', 15)}<span></span></p>

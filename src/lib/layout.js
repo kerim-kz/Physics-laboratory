@@ -78,7 +78,7 @@ function langSwitch(req) {
 }
 
 export async function page(req, res, opts) {
-  const { title, active = '', body, scripts = [], styles = [], katex = false, description = '' } = opts;
+  const { title, active = '', body, scripts = [], modules = [], styles = [], katex = false, description = '' } = opts;
   const lang = req.lang || 'kk';
   const settings = await getSettings();
   const flash = takeFlash(req, res);
@@ -174,6 +174,7 @@ ${body}
 ${lang !== 'kk' ? raw(`<script src="/i18n/${lang}.js?v=${encodeURIComponent(clientDict(lang).etag.replace(/"/g, ''))}" defer></script><script src="${asset('/js/i18n.js')}" defer></script>`) : ''}
 <script src="${asset('/js/app.js')}" defer></script>
 ${scripts.map((s) => raw(`<script src="${asset(s)}" defer></script>`))}
+${modules.map((s) => raw(`<script type="module" src="${asset(s)}"></script>`))}
 </body>
 </html>`;
   res.type('html').send(translateHtml(doc.toString(), lang));

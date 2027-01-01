@@ -118,6 +118,21 @@ describe('ашық беттер', () => {
     const { SIMS } = await import('../src/data/sims.js');
     assert.ok(SIMS.length >= 38);
     for (const s of SIMS) assert.equal((await c.get(`/sims/${s.k}`)).status, 200, s.k);
+    // 3D зертхана: модуль тек 3D нұсқасы бар беттерге қосылады, 2D резерв сақталады, Three.js жергілікті беріледі
+    const { SIMS3D } = await import('../src/data/sims3d.js');
+    for (const k of SIMS3D) {
+      assert.ok(SIMS.some((s) => s.k === k), k);
+      assert.ok(fs.existsSync(new URL(`../public/js/lab3d/sims/${k}.js`, import.meta.url)), k);
+      const p3 = await c.get(`/sims/${k}`);
+      assert.match(p3.text, /id="lab3d" data-sim="/);
+      assert.match(p3.text, /<script type="module" src="\/js\/lab3d\/boot\.js\?v=[0-9a-f]{10}"><\/script>/);
+      assert.match(p3.text, /id="simCanvas"/, '2D нұсқа резерв ретінде қалады');
+    }
+    assert.doesNotMatch((await c.get('/sims/lens')).text, /lab3d/);
+    const three = await c.get('/vendor/three/three.module.js');
+    assert.equal(three.status, 200);
+    assert.match(three.res.headers.get('content-type'), /javascript/);
+    assert.equal((await c.get('/vendor/three/three.core.js')).status, 200);
     const sci = await c.get('/scientists');
     assert.equal(sci.status, 200);
     assert.match(sci.text, /Әл-Фараби|әл-Фараби/);
