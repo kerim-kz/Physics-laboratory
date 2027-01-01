@@ -133,3 +133,81 @@ describe('Ом заңы', () => {
     assert.ok(b.U / b.IL > a.U / a.IL * 1.5);
   });
 });
+
+// ================= 2-топ =================
+import { frictionStep, inclineAccel, fallBody, snell, fresnelR, thinLens } from '../public/js/lab3d/physics.js';
+
+describe('үйкеліс', () => {
+  const opt = { m: 2, muS: 0.4, muK: 0.3 };
+  test('F ≤ μ_т N болса, білікше қозғалмайды, үйкеліс F-ке тең', () => {
+    const r = frictionStep([0, 0], 0.01, { ...opt, F: 7.8 });
+    assert.equal(r.moving, false); assert.equal(r.y[1], 0); assert.ok(Math.abs(Math.abs(r.f) - 7.8) < 1e-12);
+  });
+  test('F > μ_т N: сырғанау, a = (F − μ_с N)/m', () => {
+    let y = [0, 0], t = 0;
+    for (let i = 0; i < 500; i++) { y = frictionStep(y, 0.002, { ...opt, F: 8 }).y; t += 0.002; }
+    const a = (8 - 0.3 * 2 * G_EARTH) / 2;
+    assert.ok(rel(y[1], a * t) < 1e-9 && rel(y[0], (a * t * t) / 2) < 1e-6);
+  });
+  test('тарту тоқтаса, білікше s = v²/(2μg) жолдан кейін тоқтайды', () => {
+    let y = [0, 0.5], moving = true, n = 0;
+    while (moving && n++ < 1e5) { const r = frictionStep(y, 0.001, { ...opt, F: 0 }); y = r.y; moving = r.moving; }
+    assert.ok(rel(y[0], 0.25 / (2 * 0.3 * G_EARTH)) < 1e-6);
+  });
+});
+
+describe('көлбеу жазықтық', () => {
+  test('a = g(sin α − μ cos α), tg α ≤ μ болса — тыныштық', () => {
+    const a = (30 * Math.PI) / 180;
+    assert.ok(Math.abs(inclineAccel(a, 0.3) - G_EARTH * (0.5 - 0.3 * Math.cos(a))) < 1e-12);
+    assert.equal(inclineAccel((15 * Math.PI) / 180, 0.3), 0);
+    assert.equal(inclineAccel(Math.atan(0.3), 0.3), 0);
+  });
+});
+
+describe('еркін түсу', () => {
+  const fallTime = (f, h) => { let y = [0, 0], t = 0; const dt = 1e-4; while (y[0] < h) { y = rk4(f, t, y, dt); t += dt; } return t; };
+  test('ауасыз t = √(2h/g)', () => {
+    const t = fallTime(fallBody({ m: 0.1, r: 0.02, air: false }), 1.2);
+    assert.ok(Math.abs(t - Math.sqrt(2.4 / G_EARTH)) < 2e-4);
+  });
+  test('ауада қағаз шар тастан кеш түседі, бірақ шекті жылдамдықтан асып кетпейді', () => {
+    const stone = fallTime(fallBody({ m: 0.1, r: 0.02 }), 1.2), paper = fallTime(fallBody({ m: 0.004, r: 0.03, cd: 0.5 }), 1.2);
+    assert.ok(paper > stone * 1.03 && stone < Math.sqrt(2.4 / G_EARTH) * 1.005);
+    let y = [0, 0]; const f = fallBody({ m: 0.004, r: 0.03, cd: 0.5 });
+    for (let i = 0; i < 20000; i++) y = rk4(f, 0, y, 1e-3);
+    const vt = Math.sqrt((2 * 0.004 * G_EARTH) / (1.2 * 0.5 * Math.PI * 0.03 ** 2)); // квадраттық кедергі ғана
+    assert.ok(y[1] < vt && y[1] > vt * 0.97);
+  });
+});
+
+describe('жарықтың сынуы', () => {
+  test('n₁ sin α = n₂ sin β', () => {
+    const a = (40 * Math.PI) / 180, { b } = snell(1, 1.5, a);
+    assert.ok(Math.abs(Math.sin(a) - 1.5 * Math.sin(b)) < 1e-12);
+  });
+  test('шыны → ауа: шекті бұрыш arcsin(1/1,5) = 41,8°, одан асса толық ішкі шағылу', () => {
+    assert.ok(Math.abs((snell(1.5, 1, 0.1).crit * 180) / Math.PI - 41.81) < 0.01);
+    assert.equal(snell(1.5, 1, (45 * Math.PI) / 180).tir, true);
+    assert.equal(fresnelR(1.5, 1, (45 * Math.PI) / 180), 1);
+  });
+  test('Френель: тік түскенде R = ((n₁ − n₂)/(n₁ + n₂))², Брюстер бұрышында R_p = 0', () => {
+    assert.ok(Math.abs(fresnelR(1, 1.5, 0) - 0.04) < 1e-12);
+    const aB = Math.atan(1.5), { b } = snell(1, 1.5, aB), rs = (Math.cos(aB) - 1.5 * Math.cos(b)) / (Math.cos(aB) + 1.5 * Math.cos(b));
+    assert.ok(Math.abs(fresnelR(1, 1.5, aB) - (rs * rs) / 2) < 1e-12);
+  });
+});
+
+describe('жұқа линза', () => {
+  test('F = 6 см, d = 15 см: f = 10 см, Γ = −2/3 (шын, төңкерілген)', () => {
+    const c = thinLens(0.06, 0.15);
+    assert.ok(Math.abs(c.f - 0.1) < 1e-12 && Math.abs(c.G + 2 / 3) < 1e-12 && c.real);
+  });
+  test('d < F: жорамал, тура, үлкейген; шашыратқыш линзада әрдайым жорамал, кішірейген', () => {
+    const a = thinLens(0.06, 0.04); assert.ok(!a.real && a.G > 1 && Math.abs(a.f + 0.12) < 1e-12);
+    const b = thinLens(-0.06, 0.15); assert.ok(!b.real && b.G > 0 && b.G < 1);
+  });
+  test('d = 2F болса, f = 2F, Γ = −1', () => {
+    const c = thinLens(0.05, 0.1); assert.ok(Math.abs(c.f - 0.1) < 1e-12 && Math.abs(c.G + 1) < 1e-12);
+  });
+});

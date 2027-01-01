@@ -1,2 +1,2 @@
 // 3D зертхана нұсқасы бар симуляциялар (public/js/lab3d/sims/<k>.js). Қалғандары — 2D.
-export const SIMS3D = new Set(['pendulum', 'hooke', 'archimedes', 'ohm', 'spring']);
+export const SIMS3D = new Set(['pendulum', 'hooke', 'archimedes', 'ohm', 'spring', 'friction', 'dynamometer', 'incline', 'freefall', 'refraction', 'lens']);

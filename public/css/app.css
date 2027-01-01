@@ -1325,7 +1325,9 @@ a.og-card:hover{border-color:var(--accent)}
 .l3-check{flex-direction:row;align-items:center;gap:8px}
 .l3-check input{width:20px;height:20px}
 .l3-readouts .readout{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px dashed var(--line)}
-.l3-readouts .readout b{white-space:nowrap}
+.l3-readouts .readout b{white-space:nowrap;text-align:right}
+.l3-readouts .readout b.l3-text{white-space:normal;font-family:inherit;font-weight:600;max-width:60%}
+.l3-readouts .readout span{min-width:0}
 .l3-charts{grid-column:1;grid-row:3;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
 .l3-charts .l3-chart{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 .l3-chart{margin:0}
@@ -1355,3 +1357,4 @@ a.og-card:hover{border-color:var(--accent)}
 @media (pointer:coarse){.l3-bar .btn{min-height:44px}}
 
 .l3-tip{transition:opacity .6s}.l3-tip.l3-tip-off{opacity:0;pointer-events:none}
+.l3-tag:empty{display:none}

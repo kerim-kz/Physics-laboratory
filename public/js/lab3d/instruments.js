@@ -445,3 +445,190 @@ export function string(len = 1) {
   m.userData.shadow = true;
   return { mesh: m, set(l) { m.scale.y = Math.max(0.001, l); } };
 }
+
+// ================= 2-топ: механика және оптика құралдары =================
+
+// ---------- күш векторы (3D бағыттауыш) ----------
+// set(бастауы, вектор Н-мен, масштаб м/Н): ұзындығы күшке пропорционал, өте кіші күште жасырылады.
+export function arrow({ color = 0xd2382b, radius = 0.0035 } = {}) {
+  const g = new THREE.Group(); g.name = 'arrow';
+  const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35, roughness: 0.4 });
+  const shaft = mesh(new THREE.CylinderGeometry(radius, radius, 1, 12), mat);
+  const head = mesh(new THREE.ConeGeometry(radius * 2.6, radius * 7, 16), mat);
+  shaft.userData.shadow = head.userData.shadow = false;
+  g.add(shaft, head);
+  const up = V(0, 1, 0), q = new THREE.Quaternion();
+  return {
+    group: g,
+    set(o, vec, scale = 0.02) {
+      const L = vec.length() * scale;
+      g.visible = L > radius * 4;
+      if (!g.visible) return;
+      const hl = Math.min(radius * 7, L * 0.5);
+      g.position.copy(o);
+      q.setFromUnitVectors(up, vec.clone().normalize()); g.quaternion.copy(q);
+      shaft.scale.y = L - hl; shaft.position.y = (L - hl) / 2;
+      head.scale.setScalar(hl / (radius * 7)); head.position.y = L - hl / 2;
+    },
+  };
+}
+
+// ---------- ағаш білікше (екі ұшында ілмек) ----------
+export function block({ w = 0.1, h = 0.04, d = 0.06, tone = [196, 150, 98] } = {}) {
+  const g = new THREE.Group(); g.name = 'block';
+  g.add(mesh(new THREE.BoxGeometry(w, h, d), MAT.wood({ tone, repeat: [0.5, 0.3] }), 0, h / 2, 0));
+  const hooks = [];
+  for (const s of [-1, 1]) {
+    const e = new THREE.Group();
+    const loop = mesh(new THREE.TorusGeometry(0.005, 0.0012, 8, 20), MAT.metal('steel'), s * 0.006, 0, 0); loop.rotation.y = Math.PI / 2; loop.rotation.x = Math.PI / 2;
+    const screw = mesh(new THREE.CylinderGeometry(0.0012, 0.0012, 0.008, 8), MAT.metal('steel'), 0, 0, 0); screw.rotation.z = Math.PI / 2;
+    e.add(loop, screw); e.position.set(s * (w / 2 + 0.004), h * 0.5, 0); g.add(e); hooks.push(e);
+  }
+  return { group: g, w, h, d, hooks, tip: (s) => V(s * (w / 2 + 0.012), h * 0.5, 0) };
+}
+
+// ---------- латунь жүктер жиынтығы (1 кг, 500 г, 200 г, 100 г) — массаны үстіне қояды ----------
+export function weightStack(total) {
+  const g = new THREE.Group(); g.name = 'weights';
+  const brass = MAT.metal('brass');
+  let rest = Math.round(total * 10) / 10, y = 0, x = 0;
+  const parts = [];
+  for (const m of [1, 0.5, 0.2, 0.1]) while (rest >= m - 1e-9) { parts.push(m); rest = Math.round((rest - m) * 10) / 10; }
+  // кезекпен екі бағанға тереміз
+  const cols = [[], []];
+  parts.forEach((m, i) => cols[i % 2].push(m));
+  cols.forEach((col, ci) => {
+    y = 0; x = (ci - 0.5) * 0.045 * (cols[1].length ? 1 : 0);
+    for (const m of col) {
+      const r = m >= 0.5 ? 0.02 : 0.0145, h = m / (8500 * Math.PI * r * r);
+      g.add(mesh(new THREE.CylinderGeometry(r, r, h, 32), brass, x, y + h / 2, 0));
+      const top = mesh(new THREE.TorusGeometry(r - 0.0006, 0.0006, 6, 32), brass, x, y + h, 0); top.rotation.x = Math.PI / 2; g.add(top);
+      y += h;
+    }
+  });
+  return { group: g };
+}
+
+// ---------- жазық тақта-бет (ағаш, резеңке, болат, мұз) ----------
+export function surfacePlate(kind = 'wood', { L = 1.0, W = 0.14, T = 0.012 } = {}) {
+  const g = new THREE.Group(); g.name = 'plate';
+  let m;
+  if (kind === 'wood') m = MAT.wood({ tone: [205, 165, 112], repeat: [3, 0.5] });
+  else if (kind === 'rubber') m = new THREE.MeshStandardMaterial({ color: 0x4a4e53, roughness: 0.97 });
+  else if (kind === 'metal') m = MAT.metal('steel');
+  else m = new THREE.MeshPhysicalMaterial({ color: 0xdcecf4, roughness: 0.06, transmission: 0.25, thickness: 0.01, ior: 1.31, clearcoat: 1 });
+  g.add(mesh(new THREE.BoxGeometry(L, T, W), m, 0, T / 2, 0));
+  if (kind !== 'wood') g.add(mesh(new THREE.BoxGeometry(L + 0.01, 0.006, W + 0.01), MAT.wood({ tone: [160, 120, 80] }), 0, -0.003, 0));
+  return { group: g, L, W, T: kind === 'wood' ? T : T };
+}
+
+// ---------- арбаша (динамикалық тележка) ----------
+export function cart() {
+  const g = new THREE.Group(); g.name = 'cart';
+  const L = 0.17, W = 0.08, H = 0.035, r = 0.013;
+  g.add(mesh(new THREE.BoxGeometry(L, H, W), MAT.plastic(0x2e7d46, 0.45), 0, r + H / 2 + 0.004, 0));
+  g.add(mesh(new THREE.BoxGeometry(L * 0.9, 0.003, W * 0.8), MAT.metal('aluminum'), 0, r + H + 0.0055, 0));
+  const wheels = [];
+  for (const x of [-L * 0.32, L * 0.32]) for (const z of [-W / 2 - 0.004, W / 2 + 0.004]) {
+    const wh = new THREE.Group();
+    const tyre = mesh(new THREE.CylinderGeometry(r, r, 0.008, 28), MAT.rubber(0x141516)); tyre.rotation.x = Math.PI / 2;
+    const hub = mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.55, 0.0085, 20), MAT.metal('aluminum')); hub.rotation.x = Math.PI / 2;
+    const spoke = mesh(new THREE.BoxGeometry(r * 1.2, 0.002, 0.0088), MAT.metal('steel'));
+    wh.add(tyre, hub, spoke); wh.position.set(x, r, z); g.add(wh); wheels.push(wh);
+  }
+  const hooks = [];
+  for (const s of [-1, 1]) { const e = mesh(new THREE.TorusGeometry(0.005, 0.0012, 8, 20), MAT.metal('steel'), s * (L / 2 + 0.006), r + H / 2 + 0.004, 0); e.rotation.x = Math.PI / 2; g.add(e); hooks.push(e); }
+  return { group: g, L, r, topY: r + H + 0.007, hookY: r + H / 2 + 0.004, roll(dx) { for (const w of wheels) w.rotation.z -= dx / r; } };
+}
+
+// ---------- лазер сәулесі (жарқырайтын жіңішке цилиндр) ----------
+export function beam({ color = 0xff2a1a, radius = 0.0012 } = {}) {
+  const core = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });
+  const halo = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false });
+  const g = new THREE.Group(); g.name = 'beam';
+  const c = mesh(new THREE.CylinderGeometry(radius, radius, 1, 10, 1, true), core), h = mesh(new THREE.CylinderGeometry(radius * 3.2, radius * 3.2, 1, 12, 1, true), halo);
+  c.userData.shadow = h.userData.shadow = false; c.renderOrder = h.renderOrder = 5;
+  g.add(c, h);
+  const up = V(0, 1, 0);
+  return {
+    group: g,
+    set(a, b, I = 1) {
+      const d = b.clone().sub(a), L = d.length();
+      g.visible = I > 0.004 && L > 1e-4; if (!g.visible) return;
+      g.position.copy(a).addScaledVector(d, 0.5); g.quaternion.setFromUnitVectors(up, d.normalize()); g.scale.set(1, L, 1);
+      core.opacity = Math.min(1, 0.15 + 0.85 * I); halo.opacity = 0.28 * I;
+    },
+  };
+}
+// лазерлік жарық көзі (шағын корпус, алдыңғы тесігі +x бағытында)
+export function laserBox() {
+  const g = new THREE.Group(); g.name = 'laser';
+  g.add(mesh(new THREE.BoxGeometry(0.06, 0.024, 0.03), MAT.painted(0x263238, 0.5), -0.03, 0, 0));
+  const nose = mesh(new THREE.CylinderGeometry(0.006, 0.007, 0.012, 20), MAT.metal('aluminum'), 0.006, 0, 0); nose.rotation.z = Math.PI / 2; g.add(nose);
+  const led = mesh(new THREE.SphereGeometry(0.0018, 10, 8), new THREE.MeshStandardMaterial({ color: 0xff3020, emissive: 0xff3020, emissiveIntensity: 3 }), -0.05, 0.0125, 0.008); g.add(led);
+  return { group: g };
+}
+
+// ---------- оптикалық скамья: миллиметрлік шкаласы бар рельс ----------
+export function opticalBench({ L = 1.0 } = {}) {
+  const g = new THREE.Group(); g.name = 'bench';
+  const alu = MAT.metal('aluminum');
+  g.add(mesh(new THREE.BoxGeometry(L, 0.02, 0.05), alu, 0, 0.02, 0));
+  for (const x of [-L / 2 + 0.04, L / 2 - 0.04]) g.add(mesh(new THREE.BoxGeometry(0.03, 0.012, 0.14), MAT.painted(0x2f3a44), x, 0.006, 0));
+  const sc = MAT.drawTexture(4096, 64, (c, w, h) => {
+    c.fillStyle = '#f3f1e9'; c.fillRect(0, 0, w, h); c.fillStyle = '#1b1a14';
+    const n = Math.round(L * 1000);
+    for (let i = 0; i <= n; i++) { const x = (i / n) * w, big = i % 10 === 0, mid = i % 5 === 0; c.fillRect(x - 0.5, 0, 1.2, big ? 28 : mid ? 20 : 12); if (big && i % 50 === 0) { c.font = `600 22px ${MONO}`; c.textAlign = 'center'; c.fillText(String(i / 10), Math.min(w - 20, Math.max(14, x)), 52); } }
+  });
+  const s = mesh(new THREE.PlaneGeometry(L, 0.016), new THREE.MeshStandardMaterial({ map: sc.tex, roughness: 0.6 }), 0, 0.02, 0.0252); s.userData.shadow = false; g.add(s);
+  return { group: g, L, top: 0.03 };
+}
+// рельстегі жүгіртпе + тірек діңгегі (бөлшектің оптикалық осі биіктігі = axisY)
+export function rider(axisY = 0.16) {
+  const g = new THREE.Group(); g.name = 'rider';
+  g.add(mesh(new THREE.BoxGeometry(0.04, 0.02, 0.06), MAT.painted(0x37474f, 0.5), 0, 0.04, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.005, 0.005, axisY - 0.05, 16), MAT.metal('chrome'), 0, 0.05 + (axisY - 0.05) / 2 - 0.02, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.004, 0.004, 0.04), MAT.painted(0xd32f2f), 0.02, 0.03, 0.031));
+  return { group: g };
+}
+// жұқа линза: жинағыш (екі жақты дөңес) не шашыратқыш (екі жақты ойыс). Қисықтық радиусы R = 2(n − 1)|F|, n = 1,5.
+export function lensModel(q, { F = 0.06, conv = true, D = 0.04 } = {}) {
+  const g = new THREE.Group(); g.name = 'lens';
+  const Rc = Math.abs(F), a = Math.min(D / 2, Rc * 0.85);
+  const sag = Rc - Math.sqrt(Rc * Rc - a * a), t0 = conv ? 0.0015 : 0.0018;
+  const pts = [];
+  for (let i = 0; i <= 24; i++) { const r = (a * i) / 24, s = Rc - Math.sqrt(Rc * Rc - r * r); const half = conv ? t0 / 2 + (sag - s) : t0 / 2 + s; pts.push([r, half]); }
+  const prof = [...pts.map(([r, y]) => [r, y]), ...pts.slice().reverse().map(([r, y]) => [r, -y])];
+  const geo = lathe(prof.map(([r, y]) => [Math.max(1e-4, r), y]), 64); geo.rotateZ(Math.PI / 2);
+  const lm = mesh(geo, MAT.glass(q, { thickness: 0.004 })); lm.userData.shadow = false; g.add(lm);
+  const rim = mesh(new THREE.TorusGeometry(a + 0.002, 0.0022, 10, 48), MAT.painted(0x263238)); rim.rotation.y = Math.PI / 2; g.add(rim);
+  return { group: g, a };
+}
+// экран (ақ, артқы жақтауы бар), бетіне кескін салынады
+export function screen({ w = 0.12, h = 0.1 } = {}) {
+  const g = new THREE.Group(); g.name = 'screen';
+  g.add(mesh(new THREE.BoxGeometry(0.006, h + 0.01, w + 0.01), MAT.painted(0x2f3a44), 0.004, 0, 0));
+  const img = MAT.drawTexture(512, 426, (c, W, H, draw) => { c.fillStyle = '#f4f2ec'; c.fillRect(0, 0, W, H); if (draw) draw(c, W, H); });
+  const face = mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: img.tex, roughness: 0.9, emissive: 0xffffff, emissiveMap: img.tex, emissiveIntensity: 0.55 }), 0, 0, 0);
+  face.rotation.y = -Math.PI / 2; g.add(face);
+  return { group: g, img, w, h };
+}
+// жарық берілген нәрсе: жарық қорабы, алдыңғы бетінде жарқыраған «F» әрпі тәрізді тіке бағыттауыш (кескіннің төңкерілгенін көрсетеді)
+export function lightObject() {
+  const g = new THREE.Group(); g.name = 'object';
+  g.add(mesh(new THREE.BoxGeometry(0.05, 0.08, 0.08), MAT.painted(0x263238, 0.5), -0.025, 0, 0));
+  const glowM = new THREE.MeshStandardMaterial({ color: 0xfff3d0, emissive: 0xffd27a, emissiveIntensity: 2.2 });
+  const shape = new THREE.Group();
+  const bar = (w, h, y, z) => { const m = mesh(new THREE.BoxGeometry(0.002, h, w), glowM, 0.001, y, z); m.userData.shadow = false; shape.add(m); };
+  g.add(shape);
+  const light = new THREE.PointLight(0xffd9a0, 0.25, 0.6, 2); light.position.set(0.03, 0, 0); g.add(light);
+  return {
+    group: g,
+    // h — нәрсе биіктігі (м): тік сызық + жоғарғы және ортаңғы көлденең сызық («F» пішіні)
+    setH(h) {
+      while (shape.children.length) shape.remove(shape.children[0]);
+      const t = Math.max(0.002, h * 0.14);
+      bar(t, h, h / 2, 0); bar(h * 0.55, t, h - t / 2, h * 0.275 - t / 2); bar(h * 0.38, t, h * 0.55, h * 0.19 - t / 2);
+    },
+  };
+}
