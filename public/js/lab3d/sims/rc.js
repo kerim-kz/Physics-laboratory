@@ -61,16 +61,11 @@ export default function (lab) {
   cc.position.y = 0.012 + 0.025; cc.rotation.y = -Math.PI * 0.6; cap.add(cc);
   const cterms = [-0.025, 0.025].map((x) => { const t = new THREE.Group(); t.add(new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.012, 12), lab.MAT.metal('brass'))); t.position.set(x, 0.018, 0.024); cap.add(t); return t; });
   // сандық мультиметрлер
-  function multimeter(x, z, unit, color) {
-    const g = new THREE.Group(); g.position.set(x, Y, z); g.rotation.y = x > 0 ? -0.25 : 0.25; lab.add(g);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, 0.14), lab.MAT.plastic(color, 0.5)); body.position.y = 0.0125; g.add(body);
-    const d = lab.MAT.drawTexture(384, 160, (c, w, h, v = 0) => { c.fillStyle = '#c9d4b8'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a1f14'; c.font = '700 92px "IBM Plex Mono", monospace'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillText(v, w - 92, h / 2 + 4); c.font = '700 44px "IBM Plex Sans", sans-serif'; c.fillText(unit, w - 10, h / 2 + 10); });
-    const dm = new THREE.Mesh(new THREE.PlaneGeometry(0.066, 0.028), new THREE.MeshBasicMaterial({ map: d.tex })); dm.rotation.x = -Math.PI / 2; dm.position.set(0, 0.0255, -0.035); g.add(dm);
-    const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.006, 32), lab.MAT.plastic(0x1d2226)); dial.position.set(0, 0.028, 0.02); g.add(dial);
-    const terms = [-0.02, 0.02].map((tx, i) => { const t = new THREE.Group(); t.add(new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.006, 12), lab.MAT.plastic(i ? 0xb71c1c : 0x1d1f22))); t.position.set(tx, 0.027, 0.058); g.add(t); return t; });
-    return { g, d, terms };
+  function multimeter(x, z, unit) {
+    const m = I.multimeter({ unit }); m.group.position.set(x, Y, z); m.group.rotation.y = x > 0 ? -0.25 : 0.25; lab.add(m.group);
+    return { g: m.group, d: { redraw: m.show }, terms: m.terms };
   }
-  const vm = multimeter(0.38, -0.16, 'В', 0xe7b92f), ma = multimeter(-0.03, -0.12, 'мА', 0xe7b92f);
+  const vm = multimeter(0.38, -0.16, 'В'), ma = multimeter(-0.03, -0.12, 'мА');
   // сымдар
   const RED = 0xb71c1c, BLK = 0x1d1f22, BLU = 0x1f5fb0;
   const W = [RED, RED, RED, RED, BLK, BLK, BLU, BLU].map((c) => { const w = I.wire({ color: c, slack: 1.2 }); lab.add(w.group); return w; });
