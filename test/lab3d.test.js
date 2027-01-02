@@ -890,3 +890,36 @@ describe('лифттегі салмақ', () => {
   });
   test('еркін түсуде a = −g → P = 0', () => { const f = liftPhase([[1, 0], [2.2, -9.81], [1.1, 19.62], [1, 0]], 2); assert.ok(Math.abs(50 * (9.81 + f.a)) < 1e-9); });
 });
+
+// ---------- 17-топ: efield … errors ----------
+import { skateStep, ballFlight1D, pistonX, measStats, H_PL as H_PL17 } from '../public/js/lab3d/physics.js';
+
+describe('скейт-трек (Лагранж теңдеуі, RK4)', () => {
+  test('U-тәрізді жол, үйкеліссіз: Eк + Eп 0,1 %-дан артық өзгермейді, үйкеліспен кемиді', () => {
+    const f = { y: (x) => (x * x) / 9, d: (x) => (2 * x) / 9, dd: () => 2 / 9 }, E = (x, u, m = 50) => { const yp = f.d(x); return (m * u * u * (1 + yp * yp)) / 2 + m * 9.8 * f.y(x); };
+    let x = -5, u = 0; const E0 = E(x, u); for (let i = 0; i < 20000; i++) ({ x, u } = skateStep(f, x, u, 0, 0.0005));
+    assert.ok(Math.abs(E(x, u) / E0 - 1) < 1e-3);
+    x = -5; u = 0; for (let i = 0; i < 20000; i++) ({ x, u } = skateStep(f, x, u, 0.2, 0.0005)); assert.ok(E(x, u) < 0.5 * E0);
+  });
+});
+
+describe('тік лақтыру', () => {
+  test('кедергісіз: h_max = v₀²/(2g) = 10 м (v₀ = 14 м/с); кедергімен — төмен', () => {
+    const top = (k) => { let h = 0, v = 14, hm = 0; while (v > 0 || h > 0) { ({ h, v } = ballFlight1D(h, v, k, 1e-4)); hm = Math.max(hm, h); if (h < 0) break; } return hm; };
+    assert.ok(Math.abs(top(0) - 10) < 0.002); assert.ok(top(0.1) < 9);
+  });
+});
+
+describe('кривошип-шатун механизмі', () => {
+  test('x(0) = 0, x(π) = 2r (жүріс), x(2π) = 0', () => { assert.ok(Math.abs(pistonX(0, 0.035, 0.11)) < 1e-12 && Math.abs(pistonX(Math.PI, 0.035, 0.11) - 0.07) < 1e-12 && Math.abs(pistonX(2 * Math.PI, 0.035, 0.11)) < 1e-12); });
+});
+
+describe('өлшеу қателіктері', () => {
+  test('T̄ және ΔT = Σ|Tᵢ − T̄|/n', () => { const s = measStats([1.7, 1.8, 1.9]); assert.ok(Math.abs(s.mean - 1.8) < 1e-12 && Math.abs(s.d - 0.2 / 3) < 1e-12 && Math.abs(s.eps - (0.2 / 3 / 1.8) * 100) < 1e-9); assert.equal(measStats([]), null); });
+});
+
+describe('ЭМ толқындар шкаласы', () => {
+  test('λ = 537 нм → E = hc/λ ≈ 2,31 эВ; λ = 100 пм → ≈ 12,4 кэВ', () => {
+    const E = (l) => (H_PL17 * 2.998e8) / l / 1.602176634e-19; assert.ok(Math.abs(E(537e-9) - 2.309) < 0.002 && Math.abs(E(1e-10) - 12398) < 5);
+  });
+});

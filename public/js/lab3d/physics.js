@@ -634,3 +634,20 @@ export function liftPhase(L, t) {
   for (const [d0, a] of L) { const d = Math.min(d0, Math.max(0, t - acc)); y += v * d + (a * d * d) / 2; v += a * d; if (t < acc + d0) return { a, v, y }; acc += d0; }
   return { a: 0, v: 0, y, done: true };
 }
+// Қисық жол бойымен сырғанау (Лагранж теңдеуі, бір еркіндік дәрежесі x): x'' = −(g + y''·x'²)·y'/(1 + y'²) − c·x'.
+// f = {y, d, dd} — жол пішіні және оның туындылары. RK4 қадамы (c = 0 кезде энергия іс жүзінде дәл сақталады).
+export function skateStep(f, x, u, c, dt, g = 9.8) {
+  const A = (x, u) => { const yp = f.d(x); return (-(g + f.dd(x) * u * u) * yp) / (1 + yp * yp) - c * u; };
+  const k1x = u, k1u = A(x, u), k2x = u + (k1u * dt) / 2, k2u = A(x + (k1x * dt) / 2, k2x), k3x = u + (k2u * dt) / 2, k3u = A(x + (k2x * dt) / 2, k3x), k4x = u + k3u * dt, k4u = A(x + k3x * dt, k4x);
+  return { x: x + ((k1x + 2 * k2x + 2 * k3x + k4x) * dt) / 6, u: u + ((k1u + 2 * k2u + 2 * k3u + k4u) * dt) / 6 };
+}
+// Тік қозғалыс квадраттық кедергімен: a = −g − k·v·|v| (k = c/m). Трапеция қадамы: k = 0 болғанда дәл (тұрақты үдеу).
+export function ballFlight1D(h, v, k, dt, g = 9.8) { const v1 = v + (-g - k * v * Math.abs(v)) * dt; return { h: h + ((v + v1) / 2) * dt, v: v1 }; }
+// Кривошип-шатун механизмі: поршеньнің жоғарғы өлі нүктеден қашықтығы x(φ) = r + L − (r·cos φ + √(L² − r²·sin² φ)); жүріс = 2r.
+export const pistonX = (a, r, L) => r + L - (r * Math.cos(a) + Math.sqrt(L * L - r * r * Math.sin(a) ** 2));
+// Өлшеу сериясын өңдеу: орташа мән, орташа абсолют қателік ΔT = Σ|Tᵢ − T̄|/n (ең кемі 0,005 — аспап дәлдігі), ε = ΔT/T̄·100 %.
+export function measStats(list) {
+  const n = list.length; if (!n) return null;
+  const mean = list.reduce((a, b) => a + b, 0) / n, d = Math.max(0.005, list.reduce((a, b) => a + Math.abs(b - mean), 0) / n);
+  return { n, mean, d, eps: (d / mean) * 100 };
+}
