@@ -865,3 +865,28 @@ describe('диод', () => {
     assert.ok(diodeI(0.7) / diodeI(0.6) > 7 && Math.abs(diodeI(-5) + 1e-9) < 1e-15 && depletionW(-3) > depletionW(0) && depletionW(0.7) < depletionW(0));
   });
 });
+
+// ---------- 16-топ: dipole … elpower ----------
+import { dopplerSrc, soundAir, echoDist, liftPhase } from '../public/js/lab3d/physics.js';
+
+describe('Доплер эффектісі', () => {
+  test('f = 400 Гц, v = c/2: алдында 800 Гц, артында 267 Гц; v ≥ c — алдына дыбыс жетпейді', () => {
+    const d = dopplerSrc(400, 170); assert.ok(Math.abs(d.fa - 800) < 1e-9 && Math.abs(d.fb - 266.667) < 1e-3);
+    assert.equal(dopplerSrc(400, 476).fa, null);
+  });
+});
+
+describe('жаңғырық', () => {
+  test('20 °C: v = 343 м/с; 340 м-ге дейін t = 2s/v ≈ 1,983 с, s = vt/2 қайта 340 м', () => {
+    const v = soundAir(20); assert.equal(v, 343); const t = (2 * 340) / v; assert.ok(Math.abs(t - 1.9825) < 1e-3 && Math.abs(echoDist(v, t) - 340) < 1e-9);
+  });
+});
+
+describe('лифттегі салмақ', () => {
+  const up = [[1, 0], [1.6, 2], [2.4, 0], [1.6, -2], [1, 0]];
+  test('үдеу кезеңінде a = 2 м/с², P = m(g + a); соңында v = 0, көтерілу биіктігі = 1,6·3,2 + 2,4·3,2 = 12,8 м', () => {
+    const f = liftPhase(up, 1.5); assert.equal(f.a, 2); assert.ok(Math.abs(f.v - 1) < 1e-12 && Math.abs(50 * (9.81 + f.a) - 590.5) < 1e-9);
+    const e = liftPhase(up, 20); assert.ok(e.done && Math.abs(e.y - 12.8) < 1e-9 && e.v === 0);
+  });
+  test('еркін түсуде a = −g → P = 0', () => { const f = liftPhase([[1, 0], [2.2, -9.81], [1.1, 19.62], [1, 0]], 2); assert.ok(Math.abs(50 * (9.81 + f.a)) < 1e-9); });
+});

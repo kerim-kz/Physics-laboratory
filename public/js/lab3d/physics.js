@@ -623,3 +623,14 @@ export function capDielectric({ eps, f, mode, S = 0.01, d = 0.002, U0 = 100 }) {
 // Жартылай өткізгіш диод: Шокли теңдеуі I = Iₛ(e^(U/(nV_T)) − 1), Iₛ = 1 нА, nV_T = 0,05 В (2D-мен бірдей модель), жабу қабатының салыстырмалы ені
 export const diodeI = (U, Is = 1e-9, nVt = 0.05) => Is * (Math.exp(Math.min(U, 0.9) / nVt) - 1);
 export const depletionW = (U) => Math.max(0.03, 0.12 * Math.sqrt(Math.max(0.02, 0.75 - U) / 0.75));
+// Доплер эффектісі (қозғалмайтын орта, көз қозғалады): алдында f·c/(c − v), артында f·c/(c + v); v ≥ c болса алдына дыбыс жетпейді (null).
+export const dopplerSrc = (f, v, c = 340) => ({ fa: v < c ? (f * c) / (c - v) : null, fb: (f * c) / (c + v) });
+// Ауадағы дыбыс жылдамдығы (жуық): v ≈ 331 + 0,6·t (м/с), t — °C; жаңғырық: s = v·t/2.
+export const soundAir = (T) => 331 + 0.6 * T;
+export const echoDist = (v, t) => (v * t) / 2;
+// Лифт қозғалысының кестесі: [[ұзақтық, үдеу], ...] → t мезетіндегі {a, v, y}; P = m(g + a).
+export function liftPhase(L, t) {
+  let acc = 0, v = 0, y = 0;
+  for (const [d0, a] of L) { const d = Math.min(d0, Math.max(0, t - acc)); y += v * d + (a * d * d) / 2; v += a * d; if (t < acc + d0) return { a, v, y }; acc += d0; }
+  return { a: 0, v: 0, y, done: true };
+}
