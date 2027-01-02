@@ -747,3 +747,62 @@ export function inertiaStep(S, a, mu, dt, g = 9.8) {
   }
   return S;
 }
+// Интерференция: Юнг (екі саңылау, ені a = 0,04 мм) — I = cos²(πd sin θ/λ)·sinc²(πa sin θ/λ); тор (N = 8) — I = [sin(Nφ)/(N sin φ)]², φ = πd sin θ/λ.
+export function interfI(q, x) {
+  const th = Math.atan(x / q.L), s = Math.sin(th);
+  if (q.mode === 'young') { const be = (Math.PI * 0.04e-3 * s) / q.lam, env = Math.abs(be) < 1e-9 ? 1 : (Math.sin(be) / be) ** 2; return env * Math.cos((Math.PI * q.d * s) / q.lam) ** 2; }
+  const ph = (Math.PI * q.d * s) / q.lam, sn = Math.sin(ph), N = 8; return Math.abs(sn) < 1e-6 ? 1 : (Math.sin(N * ph) / (N * sn)) ** 2;
+}
+// Ішкі энергия: 20 г мыс сым, c = 400 Дж/(кг·°C); m·c·dT/dt = P − k(T − 20), k = 0,06 Вт/°C; E — берілген энергия.
+export const INTERNAL = { M: 0.02, C: 400, K: 0.06 };
+export function internalStep(S, Pw, dt) { const { M, C, K } = INTERNAL; S.time += dt; S.E += Pw * dt; S.T += ((Pw - K * (S.T - 20)) * dt) / (M * C); return S; }
+// Серпімді шарлар газы (бірдей массалар): қабырғалардан серпімді шағылу, жұп соқтығыста жылдамдықтардың нормаль құраушылары алмасады.
+// h — жарты өлшемдер [hx, hy, hz]; wall = true болса, x = 0 жазықтығында перде бар.
+export function gasCollide(p, dt, R, h, wall) {
+  for (const a of p) {
+    a.x.addScaledVector(a.v, dt);
+    for (const [k, H] of [['x', h[0]], ['y', h[1]], ['z', h[2]]]) { if (a.x[k] < -H + R) { a.x[k] = -H + R; a.v[k] = Math.abs(a.v[k]); } if (a.x[k] > H - R) { a.x[k] = H - R; a.v[k] = -Math.abs(a.v[k]); } }
+    if (wall && Math.abs(a.x.x) < R + 0.002) { const s = a.x.x < 0 ? -1 : 1; a.x.x = s * (R + 0.002); a.v.x = s * Math.abs(a.v.x); }
+  }
+  const d2 = 4 * R * R;
+  for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) {
+    const A = p[i], B = p[j], dx = B.x.x - A.x.x, dy = B.x.y - A.x.y, dz = B.x.z - A.x.z, r2 = dx * dx + dy * dy + dz * dz;
+    if (r2 >= d2 || r2 === 0) continue;
+    const vr = (B.v.x - A.v.x) * dx + (B.v.y - A.v.y) * dy + (B.v.z - A.v.z) * dz; if (vr >= 0) continue;
+    const k = vr / r2; A.v.x += k * dx; A.v.y += k * dy; A.v.z += k * dz; B.v.x -= k * dx; B.v.y -= k * dy; B.v.z -= k * dz;
+  }
+}
+// Изопроцестер: ν = 0,1 моль бір атомды идеал газ, V₀ = 2 л, T₀ = 300 К; s ∈ [0, 1] — процестің барысы (параметр 60 %-ға өзгереді).
+export function isoState(proc, dir, s, nu = 0.1, R = 8.314) {
+  const V0 = 2e-3, T0 = 300, p0 = (nu * R * T0) / V0, k = dir === 'up' ? 1 : -1; let V, T, p, A;
+  if (proc === 'T') { T = T0; V = V0 * (1 + k * 0.6 * s); p = (nu * R * T) / V; A = nu * R * T * Math.log(V / V0); }
+  else if (proc === 'p') { p = p0; T = T0 * (1 + k * 0.6 * s); V = (nu * R * T) / p; A = p * (V - V0); }
+  else { V = V0; T = T0 * (1 + k * 0.6 * s); p = (nu * R * T) / V; A = 0; }
+  const dU = 1.5 * nu * R * (T - T0); return { p, V, T, A, dU, Q: dU + A };
+}
+// Кеплер: M = E − e·sin E (Ньютон әдісі); x = a(cos E − e), y = b sin E (фокус — координата басы); v = 29,78·√(2/r − 1/a) км/с (Күн, а.б.).
+export function keplerPos(a, e, M) {
+  let E = e > 0.8 ? Math.PI : M; for (let i = 0; i < 40; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  const x = a * (Math.cos(E) - e), y = a * Math.sqrt(1 - e * e) * Math.sin(E), r = Math.hypot(x, y);
+  return { x, y, r, E, v: 29.78 * Math.sqrt(2 / r - 1 / a) };
+}
+// Лазердің жылдамдық теңдеулері (үш деңгей, шартты бірліктер): τ₃₂ = 0,05; τ₂₁ = 3; B = 50; τ_c = 0,2; β = 10⁻³.
+// Табалдырық: n₂ − n₁ = x = 1/(Bτ_c) = 0,1 → W_т = (1 + x)/(τ₂₁(1 − x)) ≈ 0,41 (n₃ ≈ 0 жуықтауында).
+export const LASER = { t32: 0.05, t21: 3, B: 50, tc: 0.2, beta: 1e-3, Wth: (1 + 0.1) / (3 * (1 - 0.1)) };
+export function laserStep(S, W, dt) {
+  const { t32, t21, B, tc, beta } = LASER, st = B * S.ph * (S.n2 - S.n1);
+  const d3 = W * S.n1 - S.n3 / t32, d2 = S.n3 / t32 - S.n2 / t21 - st, dph = st - S.ph / tc + (beta * S.n2) / t21;
+  S.n3 += d3 * dt; S.n2 += d2 * dt; S.n1 = 1 - S.n2 - S.n3; S.ph = Math.max(0, S.ph + dph * dt); return S;
+}
+export function laserSteady(W) { const S = { n1: 1, n2: 0, n3: 0, ph: 0 }; for (let i = 0; i < 30000; i++) laserStep(S, W, 0.002); return S.ph; }
+// Тербелмелі контур: L·di/dt = −q/C − R·i, dq/dt = i (жартылай айқын Эйлер — энергияны жақсы сақтайды).
+export function lcStep(S, L, C, R, dt) { S.i += ((-S.q / C - R * S.i) / L) * dt; S.q += S.i * dt; S.t += dt; return S; }
+// Екі жұқа линза: 1-линзаның кескіні 2-линза үшін нәрсе (d₂ = l − f₁; d₂ < 0 — жорамал нәрсе). Γ = Γ₁Γ₂.
+export function lensSystem(d1, F1, F2, L) {
+  const a = thinLens(F1, d1);
+  if (a.inf) return { f1: Infinity, G1: Infinity, d2: -Infinity, f2: F2, G2: Infinity, G: Infinity };
+  const d2 = L - a.f;
+  if (Math.abs(d2) < 1e-12) return { f1: a.f, G1: a.G, d2, f2: 0, G2: 1, G: a.G };
+  const b = thinLens(F2, d2);
+  return { f1: a.f, G1: a.G, d2, f2: b.inf ? Infinity : b.f, G2: b.inf ? Infinity : b.G, G: b.inf ? Infinity : a.G * b.G };
+}
