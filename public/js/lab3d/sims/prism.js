@@ -4,6 +4,7 @@
 import { THREE, TABLE_Y, fmt } from '../engine.js';
 import * as I from '../instruments.js';
 import { cauchy, prismDev, prismMinDev } from '../physics.js';
+import { spectrumRGB as rgb } from '../materials.js';
 
 export const meta = {
   title: 'Призмадағы жарықтың дисперсиясы',
@@ -15,13 +16,6 @@ const MAT = { crown: ['Крон шыны', 1.5046, 0.0042], flint: ['Флинт 
 const Y = TABLE_Y, TT = 0.014, PH = 0.045, BY = Y + TT + PH / 2, LF = 0.075, DS = 0.4; // үстел қалыңдығы, призма биіктігі, сәуле биіктігі, жақ ұзындығы, экранға дейін
 const LAMS = Array.from({ length: 13 }, (_, i) => 400 + i * 25);
 const d2r = Math.PI / 180;
-function rgb(nm) {
-  let r = 0, g = 0, b = 0;
-  if (nm < 440) { r = -(nm - 440) / 40; b = 1; } else if (nm < 490) { g = (nm - 440) / 50; b = 1; } else if (nm < 510) { g = 1; b = -(nm - 510) / 20; }
-  else if (nm < 580) { r = (nm - 510) / 70; g = 1; } else if (nm < 645) { r = 1; g = -(nm - 645) / 65; } else r = 1;
-  const f = nm < 420 ? 0.3 + (0.7 * (nm - 380)) / 40 : nm > 680 ? 0.3 + (0.7 * (720 - nm)) / 40 : 1;
-  return [r * f, g * f, b * f];
-}
 const hex = (c) => new THREE.Color(c[0], c[1], c[2]);
 
 export default function (lab) {

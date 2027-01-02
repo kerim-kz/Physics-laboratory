@@ -347,3 +347,39 @@ export function jouleLenz({ U, R1, R2, Rr = 0, t, m, cw = 4200, Ccal = 0, T0 = 2
   const I = U / (R1 + R2 + Rr), Q1 = I * I * R1 * t, Q2 = I * I * R2 * t, C = cw * m + Ccal;
   return { I, U1: I * R1, U2: I * R2, P1: I * I * R1, P2: I * I * R2, Q1, Q2, T1: Math.min(100, T0 + Q1 / C), T2: Math.min(100, T0 + Q2 / C) };
 }
+
+// ================= 7-топ =================
+// ---------- еркін өшетін тербелістер ----------
+// m·x'' = −kx − bx'. γ = b/(2m), ω₀ = √(k/m). γ < ω₀ — периодты өшу: ω = √(ω₀² − γ²), T = 2π/ω,
+// логарифмдік декремент δ = γT, сапалылық Q = ω₀/(2γ). γ ≥ ω₀ — апериодты қозғалыс.
+// Тыныштықтан x₀ ауытқуымен босатылса: x(t) = x₀e^(−γt)(cos ωt + (γ/ω) sin ωt).
+export function damped({ m, k, b }) {
+  const g = b / (2 * m), w0 = Math.sqrt(k / m), per = g < w0, w = per ? Math.sqrt(w0 * w0 - g * g) : 0;
+  return { gamma: g, w0, w, T: per ? (2 * Math.PI) / w : null, dec: per ? (g * 2 * Math.PI) / w : null, Q: g > 0 ? w0 / (2 * g) : Infinity, regime: g < w0 * (1 - 1e-9) ? 'periodic' : g > w0 * (1 + 1e-9) ? 'aperiodic' : 'critical' };
+}
+export function dampedX({ m, k, b, x0, t }) {
+  const { gamma: g, w0, w } = damped({ m, k, b });
+  if (g < w0 * (1 - 1e-9)) return x0 * Math.exp(-g * t) * (Math.cos(w * t) + (g / w) * Math.sin(w * t));
+  if (g > w0 * (1 + 1e-9)) { const s = Math.sqrt(g * g - w0 * w0), r1 = -g + s, r2 = -g - s; return (x0 * (r2 * Math.exp(r1 * t) - r1 * Math.exp(r2 * t))) / (r2 - r1); }
+  return x0 * (1 + g * t) * Math.exp(-g * t);
+}
+
+// ---------- айнымалы ток генераторы ----------
+// Рамка біртекті өрісте ω = 2πν бұрыштық жылдамдықпен айналады: Φ = BS cos ωt, e = NBSω sin ωt.
+export function generator({ N, B, S, nu, t }) {
+  const w = 2 * Math.PI * nu, Em = N * B * S * w;
+  return { w, Em, phi: B * S * Math.cos(w * t), e: Em * Math.sin(w * t), Eeff: Em / Math.SQRT2, T: 1 / nu };
+}
+
+// ---------- электролиз ----------
+// Фарадей заңдары: m = kIt, k = M/(zF). F = 96 485 Кл/моль.
+export const FARADAY = 96485;
+export const electroK = (M, z) => M / (z * FARADAY); // кг/Кл (M — кг/моль)
+
+// ---------- дифракциялық тор ----------
+// d sin φ = kλ. Максимумның экрандағы орны x = L tg φ. Ең үлкен рет k_max = ⌊d/λ⌋ (sin φ < 1).
+export function grating({ d, lam, L }) {
+  const kmax = Math.floor(d / lam - 1e-12), orders = [];
+  for (let k = -kmax; k <= kmax; k++) { const s = (k * lam) / d, phi = Math.asin(s); orders.push({ k, phi, x: L * Math.tan(phi) }); }
+  return { kmax, orders };
+}
