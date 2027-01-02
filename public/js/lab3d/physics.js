@@ -459,3 +459,17 @@ export function bohrTransition(a, b) {
   const dE = bohrE(a) - bohrE(b); // > 0 — шығарылады, < 0 — жұтылады
   return { dE, lam: dE === 0 ? Infinity : HC_EVNM / Math.abs(dE), emit: dE > 0 };
 }
+
+// ================= 10-топ =================
+// Айнымалы ток: әсерлік мәндер
+export const rms = (Um) => Um / Math.SQRT2;
+// Орташа жылдамдық (екі бөлік)
+export function avgSpeed({ s1, v1, s2, v2 }) { const t1 = s1 / v1, t2 = s2 / v2; return { t1, t2, v: (s1 + s2) / (t1 + t2), mean: (v1 + v2) / 2 }; }
+// Судың қаныққан буының қысымы — Антуан теңдеуі (мм сын. бағ. → кПа), 1–100 °C және 100–374 °C аралықтары үшін екі коэффициенттер жиыны
+export function psatWater(t) {
+  const [A, B, C] = t < 100 ? [8.07131, 1730.63, 233.426] : [8.14019, 1810.94, 244.485];
+  return (10 ** (A - B / (C + t)) * 101.325) / 760;
+}
+export function tBoil(p) { let lo = 0, hi = 250; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (psatWater(m) < p) lo = m; else hi = m; } return (lo + hi) / 2; }
+// Тежелу: реакция кезіндегі жол мен тежелу жолы (v₀ — м/с, a — м/с²)
+export function braking({ v0, a, tr = 1 }) { const sr = v0 * tr, sb = (v0 * v0) / (2 * a); return { sr, sb, s: sr + sb, tb: v0 / a }; }

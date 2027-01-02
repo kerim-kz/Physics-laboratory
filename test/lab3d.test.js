@@ -634,3 +634,50 @@ describe('Бор моделі', () => {
     assert.ok(Math.abs(bohrE(1) + 13.606) < 1e-3 && Math.abs(bohrE(3) * 9 - bohrE(1)) < 1e-12 && Math.abs(bohrR(2) / bohrR(1) - 4) < 1e-12);
   });
 });
+
+// ================= 10-топ =================
+import { rms, avgSpeed, psatWater, tBoil, braking as brakingCalc } from '../public/js/lab3d/physics.js';
+
+describe('айнымалы ток', () => {
+  test('U = U_m/√2; u²/R-дің бір периодтағы орташасы U_m²/(2R)', () => {
+    assert.ok(Math.abs(rms(311) - 219.91) < 0.01);
+    let s = 0; const n = 10000; for (let k = 0; k < n; k++) { const u = 311 * Math.sin((2 * Math.PI * k) / n); s += (u * u) / 500; }
+    assert.ok(Math.abs(s / n - (311 * 311) / 1000) < 1e-6);
+  });
+});
+
+describe('тербелістердің ұқсастығы', () => {
+  test('T = 2π√(m/k) = 2π√(LC): m = L = 1, k = 1/C = 16 — T = 1,571 с', async () => {
+    const { damped } = await import('../public/js/lab3d/physics.js');
+    assert.ok(Math.abs((2 * Math.PI) / damped({ m: 1, k: 16, b: 0 }).w0 - 1.5708) < 1e-4);
+  });
+});
+
+describe('орташа жылдамдық', () => {
+  test('60 км 90 км/сағ, 60 км 45 км/сағ — v_орт = 60 км/сағ (арифметикалық орта 67,5 емес)', () => {
+    const r = avgSpeed({ s1: 60, v1: 90, s2: 60, v2: 45 });
+    assert.ok(Math.abs(r.v - 60) < 1e-12 && r.mean === 67.5 && Math.abs(r.t1 + r.t2 - 2) < 1e-12);
+  });
+  test('уақыттар тең болса, v_орт = (v₁ + v₂)/2', () => {
+    const r = avgSpeed({ s1: 90, v1: 90, s2: 45, v2: 45 }); assert.ok(Math.abs(r.v - r.mean) < 1e-12);
+  });
+});
+
+describe('қайнау температурасы', () => {
+  test('101,325 кПа — 100 °C; 20 °C-тағы қаныққан бу қысымы ≈ 2,34 кПа', () => {
+    assert.ok(Math.abs(tBoil(101.325) - 100) < 0.02 && Math.abs(psatWater(20) - 2.34) < 0.02);
+  });
+  test('тауда төмен, қазанда (200 кПа) ≈ 120 °C', () => {
+    assert.ok(tBoil(77.5) < 93 && tBoil(77.5) > 92 && Math.abs(tBoil(33.7) - 71.9) < 0.3 && Math.abs(tBoil(200) - 120.2) < 0.3);
+  });
+});
+
+describe('тежелу жолы', () => {
+  test('60 км/сағ, a = 7 м/с², tᵣ = 1 с: 16,7 + 19,8 = 36,5 м', () => {
+    const r = brakingCalc({ v0: 60 / 3.6, a: 7, tr: 1 });
+    assert.ok(Math.abs(r.sr - 16.667) < 1e-3 && Math.abs(r.sb - 19.841) < 1e-3 && Math.abs(r.s - 36.508) < 1e-3);
+  });
+  test('жылдамдық 2 есе артса, тежелу жолы 4 есе артады', () => {
+    assert.ok(Math.abs(brakingCalc({ v0: 20, a: 4.5 }).sb / brakingCalc({ v0: 10, a: 4.5 }).sb - 4) < 1e-12);
+  });
+});
