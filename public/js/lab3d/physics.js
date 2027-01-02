@@ -383,3 +383,41 @@ export function grating({ d, lam, L }) {
   for (let k = -kmax; k <= kmax; k++) { const s = (k * lam) / d, phi = Math.asin(s); orders.push({ k, phi, x: L * Math.tan(phi) }); }
   return { kmax, orders };
 }
+
+// ================= 8-топ =================
+// ---------- науадағы шар (Галилей тәжірибесі) ----------
+// Тұтас шар сырғанаусыз домалайды: a = g sin α / (1 + I/(mr²)) = (5/7) g sin α. Шардың науадағы тірек нүктелері
+// екі жиекте болса, тиімді радиус кішірейеді — бұл жерде ескерілмейді (2D нұсқамен бірдей модель).
+export const rollAccel = (sinA, g = G_EARTH) => (5 / 7) * g * sinA;
+
+// ---------- айнымалы ток қуаты ----------
+// u = U√2 sin ωt, i = I√2 sin(ωt − φ); p = ui = UI[cos φ − cos(2ωt − φ)]. P = UI cos φ, Q = UI sin φ, S = UI.
+export function acPower({ U, I, phi, w = 2 * Math.PI * 50, t = 0 }) {
+  const u = U * Math.SQRT2 * Math.sin(w * t), i = I * Math.SQRT2 * Math.sin(w * t - phi);
+  return { u, i, p: u * i, P: U * I * Math.cos(phi), Q: U * I * Math.sin(phi), S: U * I };
+}
+
+// ---------- тізбектей RLC тізбегі (кернеулер резонансы) ----------
+// Z = √(R² + (ωL − 1/(ωC))²), I = U/Z, ν₀ = 1/(2π√(LC)), Q = (1/R)√(L/C). tg φ = (X_L − X_C)/R.
+export function rlc({ U, R, L, C, nu }) {
+  const w = 2 * Math.PI * nu, XL = w * L, XC = 1 / (w * C), Z = Math.hypot(R, XL - XC), I = U / Z;
+  return { XL, XC, Z, I, UR: I * R, UL: I * XL, UC: I * XC, phi: Math.atan2(XL - XC, R), nu0: 1 / (2 * Math.PI * Math.sqrt(L * C)), Q: Math.sqrt(L / C) / R };
+}
+
+// ---------- тұрақты магниттер ----------
+// Магнит — екі нүктелік «магнит заряды» (±q_m): B = (μ₀/4π) Σ q_m r / r³. Өріс сызықтарының пішінін сапалық дұрыс береді;
+// жолақ магниттің жанындағы нақты өріс шамасы (полюстер беттік таралған) модельде дәл емес.
+export function poleField(poles, x, y, z = 0, soft = 1e-5) {
+  let bx = 0, by = 0, bz = 0;
+  for (const p of poles) { const dx = x - p.x, dy = y - p.y, dz = z - p.z, r2 = dx * dx + dy * dy + dz * dz + soft, r3 = r2 * Math.sqrt(r2); bx += (p.q * dx) / r3; by += (p.q * dy) / r3; bz += (p.q * dz) / r3; }
+  return [bx, by, bz];
+}
+
+// ---------- Бернулли теңдеуі ----------
+// Үзіліссіздік: S₁v₁ = S₂v₂. Бернулли (көлденең құбыр): p + ρv²/2 = const ⇒ Δp = ρ(v₂² − v₁²)/2, Δh = Δp/(ρg).
+export function venturi({ v1, ratio, rho = 1000, g = G_EARTH }) {
+  const v2 = v1 * ratio, dp = (rho * (v2 * v2 - v1 * v1)) / 2;
+  return { v2, dp, dh: dp / (rho * g) };
+}
+// Жұқа профиль теориясы: C_L = 2π α (кіші бұрыштарда, ағын үзілмейді), F = C_L ρ v² S / 2.
+export const thinWingLift = ({ v, alpha, S, rho = 1.2 }) => 2 * Math.PI * alpha * 0.5 * rho * v * v * S;
