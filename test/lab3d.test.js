@@ -775,3 +775,40 @@ describe('цефеидалар', () => {
     assert.ok(cepheidM(30) < cepheidM(10)); // ұзақ периодты цефеида жарығырақ
   });
 });
+
+// ================= 13-топ =================
+import { nodalSolve, circular, shellBurst, coulombF, coulombEq } from '../public/js/lab3d/physics.js';
+
+describe('тізбекті түйіндік потенциалдар әдісімен есептеу', () => {
+  test('ЭҚК 4,5 В, r = 0,3 Ом, шам 12 Ом: I = E/(R + r)', () => {
+    const s = nodalSolve(2, [{ a: 0, b: 1, g: 1 / 0.3, E: 4.5 }, { a: 1, b: 0, g: 1 / 12 }]);
+    assert.ok(Math.abs(s.I[0] - 4.5 / 12.3) < 1e-6 && Math.abs(s.I[1] - 4.5 / 12.3) < 1e-6);
+  });
+  test('екі шам параллель: жалпы ток екі есе, әр шамдағы ток тең', () => {
+    const s = nodalSolve(2, [{ a: 0, b: 1, g: 1 / 0.3, E: 4.5 }, { a: 1, b: 0, g: 1 / 12 }, { a: 1, b: 0, g: 1 / 12 }]);
+    assert.ok(Math.abs(s.I[0] - 4.5 / 6.3) < 1e-6 && Math.abs(s.I[1] - s.I[2]) < 1e-9);
+  });
+});
+
+describe('шеңбер бойымен қозғалыс', () => {
+  test('R = 0,2 м, T = 2 с: v = 0,628 м/с, a = v²/R = ω²R', () => {
+    const k = circular({ R: 0.2, T: 2 }); assert.ok(Math.abs(k.v - 0.2 * Math.PI) < 1e-12 && Math.abs(k.a - k.w * k.w * 0.2) < 1e-12 && k.nu === 0.5);
+  });
+});
+
+describe('жарылған снарядтың массалар центрі', () => {
+  test('жарқыншақтар ұшып жүргенде центр параболадан ауытқымайды (жарылыс бағыты 30° бұрылса да)', () => {
+    const p = { v0: 25, ang: 55, f: 0.3, dv: 10, az: 30 }, a = (55 * Math.PI) / 180;
+    for (const t of [1, 2.2, 2.8, 3.5]) { const s = shellBurst(p, t); if (s.boom && (t > s.land1 || t > s.land2)) continue; assert.ok(Math.abs(s.c[0] - 25 * Math.cos(a) * t) < 1e-9 && Math.abs(s.c[1] - (25 * Math.sin(a) * t - (9.81 * t * t) / 2)) < 1e-9 && Math.abs(s.c[2]) < 1e-9); }
+  });
+});
+
+describe('Кулон заңы', () => {
+  test('F ∝ 1/r²; тепе-теңдікте tg α = F/(mg)', () => {
+    assert.ok(Math.abs(coulombF(1e-9, 1e-9, 0.01) / coulombF(1e-9, 1e-9, 0.02) - 4) < 1e-12);
+    const e = coulombEq({ q1: 50e-9, q2: 50e-9, d: 0.04 }); assert.ok(!e.touch && Math.abs(Math.tan(e.th) * 0.002 * 9.81 - e.F) < 1e-9 && Math.abs(e.r - (0.04 + 0.6 * Math.sin(e.th))) < 1e-12);
+  });
+  test('әр аттас күшті зарядтар тартылып, шариктер түйіседі', () => {
+    assert.equal(coulombEq({ q1: 40e-9, q2: -40e-9, d: 0.1 }).touch, true);
+  });
+});
