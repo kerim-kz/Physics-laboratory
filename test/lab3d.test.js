@@ -376,3 +376,73 @@ describe('RC тізбегі', () => {
     assert.ok(rel(rc({ ...p, t: 0 }).I, 9e-4) < 1e-12);
   });
 });
+
+// ================= 6-топ =================
+import { transformer, coilFlux, cauchy, prismDev, prismMinDev, twoSources, jouleLenz, MU0 as MU0_ } from '../public/js/lab3d/physics.js';
+
+describe('трансформатор', () => {
+  test('U₂ = U₁N₂/N₁; P₁ = P₂/η', () => {
+    const t = transformer({ U1: 12, N1: 400, N2: 100, Rl: 10, eta: 0.96 });
+    assert.ok(Math.abs(t.U2 - 3) < 1e-12 && Math.abs(t.I2 - 0.3) < 1e-12 && Math.abs(t.I1 * 12 * 0.96 - t.P2) < 1e-12);
+  });
+  test('жүктемесіз: екінші реттік ток 0', () => {
+    assert.equal(transformer({ U1: 12, N1: 100, N2: 800, Rl: Infinity }).I2, 0);
+  });
+});
+
+describe('электромагниттік индукция', () => {
+  const o = { m: 3.67, l: 0.08, a: 0.027, Lc: 0.06, N: 200 };
+  test('dΦ/dd аналитикалық туындысы сандық туындымен сәйкес', () => {
+    for (const d of [-0.12, -0.05, 0.01, 0.07]) { const h = 1e-6, num = (coilFlux({ ...o, d: d + h }).phi - coilFlux({ ...o, d: d - h }).phi) / (2 * h); assert.ok(Math.abs(num - coilFlux({ ...o, d }).dphi) < 1e-6 * Math.max(1, Math.abs(num))); }
+  });
+  test('ағын симметриялы, ортада максимум, ЭҚК N-ге пропорционал', () => {
+    const f = (d, N = 200) => coilFlux({ ...o, d, N });
+    assert.ok(Math.abs(f(0.05).phi - f(-0.05).phi) < 1e-15 && f(0).phi > f(0.03).phi && Math.abs(f(0).dphi) < 1e-15);
+    assert.ok(Math.abs(f(0.04, 400).dphi - 2 * f(0.04).dphi) < 1e-12);
+  });
+  test('жіңішке орам, нүктелік диполь шегі: Φ = μ₀ma²/(2(a² + z²)^{3/2})', () => {
+    const a = 0.03, z = 0.1, m = 1, r = coilFlux({ d: z, m, l: 1e-4, a, Lc: 1e-4, N: 1 });
+    assert.ok(rel(r.phi, (MU0_ * m * a * a) / (2 * (a * a + z * z) ** 1.5)) < 1e-6);
+  });
+});
+
+describe('призмадағы дисперсия', () => {
+  test('крон шыны, 589 нм: n ≈ 1,517; ең кіші ауытқуда δ формуламен дәл', () => {
+    const n = cauchy(1.5046, 0.0042, 589), A = Math.PI / 3;
+    assert.ok(Math.abs(n - 1.5167) < 1e-3);
+    const i = Math.asin(n * Math.sin(A / 2)), d = prismDev({ n, A, i });
+    assert.ok(Math.abs(d.dev - prismMinDev(n, A)) < 1e-12 && Math.abs(d.r1 - A / 2) < 1e-12);
+  });
+  test('күлгін қызылдан көбірек ауытқиды; δ(i) минимумы δ_min-ға тең', () => {
+    const A = Math.PI / 3, nr = cauchy(1.5046, 0.0042, 700), nv = cauchy(1.5046, 0.0042, 400), i = 50 * Math.PI / 180;
+    assert.ok(prismDev({ n: nv, A, i }).dev > prismDev({ n: nr, A, i }).dev);
+    let mn = Infinity; for (let k = 20; k < 89; k += 0.01) { const r = prismDev({ n: nr, A, i: k * Math.PI / 180 }); if (!r.tir) mn = Math.min(mn, r.dev); }
+    assert.ok(Math.abs(mn - prismMinDev(nr, A)) < 1e-6);
+  });
+  test('толық ішкі шағылу: алмас, кіші түсу бұрышы', () => {
+    assert.ok(prismDev({ n: 2.42, A: Math.PI / 3, i: 0.2 }).tir);
+  });
+});
+
+describe('Кирхгоф ережелері', () => {
+  test('түйін ережесі, екі контур ережесі және қуат балансы', () => {
+    for (const p of [{ E1: 9, E2: 4.5, R1: 4, R2: 6, R3: 10 }, { E1: 2, E2: 12, R1: 1, R2: 20, R3: 3 }]) {
+      const c = twoSources(p);
+      assert.ok(Math.abs(c.I1 + c.I2 - c.I3) < 1e-12);
+      assert.ok(Math.abs(c.I1 * p.R1 + c.I3 * p.R3 - p.E1) < 1e-12 && Math.abs(c.I2 * p.R2 + c.I3 * p.R3 - p.E2) < 1e-12);
+      assert.ok(Math.abs(p.E1 * c.I1 + p.E2 * c.I2 - (c.I1 ** 2 * p.R1 + c.I2 ** 2 * p.R2 + c.I3 ** 2 * p.R3)) < 1e-9);
+    }
+  });
+});
+
+describe('Джоуль–Ленц заңы', () => {
+  test('Q = I²Rt; тізбектей Q₁/Q₂ = R₁/R₂; Δt = Q/(cm + C)', () => {
+    const r = jouleLenz({ U: 12, R1: 4, R2: 2, t: 300, m: 0.15, Ccal: 80 });
+    assert.ok(Math.abs(r.I - 2) < 1e-12 && Math.abs(r.Q1 - 4800) < 1e-9 && Math.abs(r.Q1 / r.Q2 - 2) < 1e-12);
+    assert.ok(Math.abs(r.T1 - (20 + 4800 / 710)) < 1e-9);
+  });
+  test('ток екі есе артса, жылу төрт есе артады', () => {
+    const a = jouleLenz({ U: 6, R1: 3, R2: 3, t: 100, m: 0.2 }), b = jouleLenz({ U: 12, R1: 3, R2: 3, t: 100, m: 0.2 });
+    assert.ok(Math.abs(b.Q1 / a.Q1 - 4) < 1e-12);
+  });
+});

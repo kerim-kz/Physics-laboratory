@@ -153,7 +153,8 @@ export function dynamometer({ max = 5, k = 50, div = 0.1, every = 1 } = {}) {
 }
 
 // ---------- аналогтық амперметр / вольтметр ----------
-export function meter({ kind = 'A', max = 2, minor = 0.05, labels = 0.5, unitLabel } = {}) {
+// min < 0 — нөлі ортадағы аспап (гальванометр, бағыты өзгеретін ток үшін)
+export function meter({ kind = 'A', max = 2, min = 0, minor = 0.05, labels = 0.5, unitLabel } = {}) {
   const g = new THREE.Group(); g.name = kind === 'A' ? 'ammeter' : 'voltmeter';
   const Wd = 0.13, Hd = 0.11, D = 0.06;
   const body = mesh(new THREE.BoxGeometry(Wd, Hd, D), MAT.plastic(0x2c3136, 0.5), 0, Hd / 2, 0);
@@ -168,9 +169,9 @@ export function meter({ kind = 'A', max = 2, minor = 0.05, labels = 0.5, unitLab
     // айна жолағы (параллакс қатесін болдырмау үшін)
     c.strokeStyle = '#9aa3ab'; c.lineWidth = 14; c.beginPath(); c.arc(cx, cy, R - 40, -Math.PI / 2 - ang, -Math.PI / 2 + ang); c.stroke();
     c.strokeStyle = '#1b1a14';
-    const n = Math.round(max / minor);
+    const n = Math.round((max - min) / minor);
     for (let i = 0; i <= n; i++) {
-      const v = i * minor, a = -Math.PI / 2 - ang + (2 * ang * v) / max;
+      const v = min + i * minor, a = -Math.PI / 2 - ang + (2 * ang * (v - min)) / (max - min);
       const big = Math.abs(v / labels - Math.round(v / labels)) < 1e-6, mid = !big && Math.abs((v * 2) / labels - Math.round((v * 2) / labels)) < 1e-6;
       const L = big ? 46 : mid ? 32 : 20; c.lineWidth = big ? 5 : 3;
       c.beginPath(); c.moveTo(cx + R * Math.cos(a), cy + R * Math.sin(a)); c.lineTo(cx + (R + L) * Math.cos(a), cy + (R + L) * Math.sin(a)); c.stroke();
@@ -197,17 +198,17 @@ export function meter({ kind = 'A', max = 2, minor = 0.05, labels = 0.5, unitLab
     t.add(mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.008, 12), MAT.metal('brass'), 0, 0.018, 0));
     t.position.set(x, Hd, 0.008); g.add(t); terms.push(t);
   }
-  const dyn = { th: 0, om: 0 };
+  const dyn = { th: -min / (max - min), om: 0 };
   return {
     group: g, terms, max,
     // тілдің динамикасы: өшетін тербеліс (ζ ≈ 0,65), шкаладан асса — тірекке соғылады
     update(value, dt) {
-      const target = Math.max(-0.03, Math.min(1.04, value / max));
+      const target = Math.max(-0.03, Math.min(1.04, (value - min) / (max - min)));
       const n = Math.max(1, Math.ceil(dt / 0.002)), h = dt / n, w0 = 13, z = 0.62;
       for (let i = 0; i < n; i++) { dyn.om += (w0 * w0 * (target - dyn.th) - 2 * z * w0 * dyn.om) * h; dyn.th += dyn.om * h; if (dyn.th > 1.05) { dyn.th = 1.05; dyn.om = -0.3 * dyn.om; } if (dyn.th < -0.04) { dyn.th = -0.04; dyn.om = -0.3 * dyn.om; } }
       pivot.rotation.z = ang - 2 * ang * dyn.th;
     },
-    get reading() { return dyn.th * max; },
+    get reading() { return min + dyn.th * (max - min); },
   };
 }
 
@@ -631,4 +632,16 @@ export function lightObject() {
       bar(t, h, h / 2, 0); bar(h * 0.55, t, h - t / 2, h * 0.275 - t / 2); bar(h * 0.38, t, h * 0.55, h * 0.19 - t / 2);
     },
   };
+}
+
+// ---------- сандық мультиметр (сұйық кристалды дисплей, екі клемма: «COM» қара, «+» қызыл) ----------
+export function multimeter({ unit = 'В', color = 0xe7b92f } = {}) {
+  const g = new THREE.Group(); g.name = 'multimeter';
+  g.add(mesh(new THREE.BoxGeometry(0.08, 0.025, 0.14), MAT.plastic(color, 0.5), 0, 0.0125, 0));
+  const d = MAT.drawTexture(384, 160, (c, w, h, v = '0.00') => { c.fillStyle = '#c9d4b8'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a1f14'; c.font = `700 92px ${MONO}`; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillText(v, w - 92, h / 2 + 4); c.font = `700 44px ${FONT}`; c.fillText(unit, w - 8, h / 2 + 10); });
+  const dm = mesh(new THREE.PlaneGeometry(0.066, 0.028), new THREE.MeshBasicMaterial({ map: d.tex }), 0, 0.0255, -0.035); dm.rotation.x = -Math.PI / 2; dm.userData.shadow = false; g.add(dm);
+  const dial = mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.006, 32), MAT.plastic(0x1d2226), 0, 0.028, 0.02); g.add(dial);
+  const terms = [-0.02, 0.02].map((tx, i) => { const t = new THREE.Group(); t.add(mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.006, 12), MAT.plastic(i ? 0xb71c1c : 0x1d1f22), 0, 0, 0)); t.position.set(tx, 0.027, 0.058); g.add(t); return t; });
+  let last = null;
+  return { group: g, terms, show(text) { if (text !== last) { last = text; d.redraw(text); } } };
 }

@@ -195,7 +195,8 @@ export function makeChart(host, o) {
     const all = series.flatMap((s) => s.pts), L = 44, B = 26, T = 8, R = 10;
     let x0 = o.x.min ?? Math.min(0, ...all.map((p) => p[0])), x1 = o.x.max ?? Math.max(x0 + (o.x.span || 1), ...all.map((p) => p[0]));
     if (o.x.window && all.length) { x1 = Math.max(o.x.window, Math.max(...all.map((p) => p[0]))); x0 = x1 - o.x.window; }
-    let y0 = o.y.min ?? Math.min(0, ...all.map((p) => p[1])), y1 = o.y.max ?? Math.max(y0 + 1e-9, ...all.map((p) => p[1]));
+    // y.auto: ось нөлден емес, деректердің ең кіші мәнінен басталады
+    let y0 = o.y.min ?? (o.y.auto && all.length ? Math.min(...all.map((p) => p[1])) : Math.min(0, ...all.map((p) => p[1]))), y1 = o.y.max ?? Math.max(y0 + 1e-9, ...all.map((p) => p[1]));
     if (o.y.sym) { const m = Math.max(Math.abs(y0), Math.abs(y1), o.y.minSpan || 0); y0 = -m; y1 = m; }
     if (y1 - y0 < (o.y.minSpan || 0)) y1 = y0 + o.y.minSpan;
     const X = (v) => L + ((v - x0) / (x1 - x0 || 1)) * (W - L - R), Y = (v) => H - B - ((v - y0) / (y1 - y0 || 1)) * (H - B - T);

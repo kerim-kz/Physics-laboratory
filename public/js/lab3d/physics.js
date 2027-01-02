@@ -298,3 +298,52 @@ export function rc({ E, R, C, t, mode = 'charge', U0 = 0 }) {
   const I = mode === 'charge' ? (E - U) / R : U / R;
   return { tau, U, I, q: C * U, W: (C * U * U) / 2 };
 }
+
+// ================= 6-топ =================
+// ---------- трансформатор ----------
+// Шашырау ағыны жоқ трансформатор: U₂ = U₁N₂/N₁. Жүктемеде I₂ = U₂/R, P₁ = P₂/η, I₁ = P₁/U₁.
+// Бос жүріс (магниттеу) тогы ескерілмейді — 2D нұсқамен бірдей модель.
+export function transformer({ U1, N1, N2, Rl, eta = 1 }) {
+  const k = N1 / N2, U2 = U1 / k, I2 = Rl > 0 && isFinite(Rl) ? U2 / Rl : 0, P2 = U2 * I2, P1 = P2 / eta;
+  return { k, U2, I2, P2, P1, I1: U1 > 0 ? P1 / U1 : 0 };
+}
+
+// ---------- электромагниттік индукция ----------
+// Магнит — ұзындығы l, осі бойымен біркелкі магниттелген білеуше (магнит моменті m = B_r·V/μ₀).
+// Радиусы a бір орамнан өтетін ағын (өзара индукция арқылы, жіңішке магнит үшін дәл): Φ₁(x) = μ₀m/(2l)·[g(x + l/2) − g(x − l/2)], g(s) = s/√(a² + s²).
+// Ұзындығы L_c, N орамы біркелкі оралған катушка (d — магнит центрінің катушка центрінен қашықтығы):
+// Φ = μ₀mN/(2lL_c)·[H(d + l/2) − H(d − l/2)], H(x) = √(a² + (x + L_c/2)²) − √(a² + (x − L_c/2)²). ЭҚК: ε = −dΦ/dt = −(dΦ/dd)·v.
+export function coilFlux({ d, m, l, a, Lc, N }) {
+  const H = (x) => Math.hypot(a, x + Lc / 2) - Math.hypot(a, x - Lc / 2);
+  const dH = (x) => (x + Lc / 2) / Math.hypot(a, x + Lc / 2) - (x - Lc / 2) / Math.hypot(a, x - Lc / 2);
+  const K = (MU0 * m * N) / (2 * l * Lc);
+  return { phi: K * (H(d + l / 2) - H(d - l / 2)), dphi: K * (dH(d + l / 2) - dH(d - l / 2)) };
+}
+
+// ---------- призмадағы дисперсия ----------
+// Коши формуласы: n(λ) = A + B/λ² (λ — мкм).
+export const cauchy = (A, B, nm) => A + B / (nm / 1000) ** 2;
+// Призманың бас қимасындағы сәуле: i — бірінші жаққа түсу бұрышы, A — сындыру бұрышы. δ = i + i₂ − A.
+export function prismDev({ n, A, i }) {
+  const r1 = Math.asin(Math.sin(i) / n), r2 = A - r1, s = n * Math.sin(r2);
+  if (Math.abs(s) > 1) return { tir: true, r1, r2, i2: null, dev: null };
+  const i2 = Math.asin(s);
+  return { tir: false, r1, r2, i2, dev: i + i2 - A };
+}
+// Ең кіші ауытқу (сәуле призманың ішінде табанына параллель): n = sin((A + δ_min)/2) / sin(A/2).
+export const prismMinDev = (n, A) => 2 * Math.asin(Math.min(1, n * Math.sin(A / 2))) - A;
+
+// ---------- Кирхгоф ережелері: екі ЭҚК, үш тармақ ----------
+// A түйінінің потенциалы (B = 0): V = (E₁/R₁ + E₂/R₂)/(1/R₁ + 1/R₂ + 1/R₃). Токтар: I₁ = (E₁ − V)/R₁, I₂ = (E₂ − V)/R₂ (көз арқылы A-ға қарай), I₃ = V/R₃ (A-дан B-ға).
+export function twoSources({ E1, E2, R1, R2, R3 }) {
+  const V = (E1 / R1 + E2 / R2) / (1 / R1 + 1 / R2 + 1 / R3);
+  return { V, I1: (E1 - V) / R1, I2: (E2 - V) / R2, I3: V / R3 };
+}
+
+// ---------- Джоуль–Ленц заңы ----------
+// Тізбектей екі спираль (R₁, R₂) және реостат: I = U/(R₁ + R₂ + R_р). Q = I²Rt.
+// Су мен калориметрдің ішкі ыдысы бірге жылиды: Δt = Q/(c_су·m + C_ыд). Сыртқа жылу шығыны ескерілмейді; су 100 °C-тан асып қызбайды.
+export function jouleLenz({ U, R1, R2, Rr = 0, t, m, cw = 4200, Ccal = 0, T0 = 20 }) {
+  const I = U / (R1 + R2 + Rr), Q1 = I * I * R1 * t, Q2 = I * I * R2 * t, C = cw * m + Ccal;
+  return { I, U1: I * R1, U2: I * R2, P1: I * I * R1, P2: I * I * R2, Q1, Q2, T1: Math.min(100, T0 + Q1 / C), T2: Math.min(100, T0 + Q2 / C) };
+}
