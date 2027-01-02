@@ -868,3 +868,64 @@ export function uam(x0, v0, a, t) {
   const l = ts > 0 && ts < t ? Math.abs(X(ts) - x0) + Math.abs(x - X(ts)) : Math.abs(x - x0);
   return { x, v, l };
 }
+// Тұрақты ток қозғалтқышы: рамка (N орам, l × w) B өрісінде, ток көзі тұрақты I береді. Коллектор моменттің таңбасын сақтайды:
+// M = N·B·I·l·w·|cos α| (α = 0 — рамка жазықтығы B-ға параллель). J·ω′ = −s·M − b·ω. J мен b — болжамды мәндер.
+export const MOTOR = { N: 20, l: 0.06, w: 0.04, J: 3e-4, b: 1.2e-3 };
+export function motorStep(S, B, I, s, dt) {
+  const { N, l, w, J, b } = MOTOR, M = N * B * I * l * w * Math.abs(Math.cos(S.a));
+  S.M = M; S.w += ((-s * M - b * S.w) / J) * dt; S.a += S.w * dt; return S;
+}
+export function motorOmegaAvg(B, I) { const { N, l, w, b } = MOTOR; return (2 / Math.PI) * (N * B * I * l * w) / b; }
+// Алтынның нанобөлшегі: ГЦК тор (a = 0,408 нм), d диаметрлі шардың ішіндегі түйіндер. Беттік атом — 12-ден аз көршісі барлары.
+export function goldCluster(d) {
+  const a = 0.408, R = d / 2, n = Math.ceil(R / a) + 1, pts = [], B = [[0, 0, 0], [0.5, 0.5, 0], [0.5, 0, 0.5], [0, 0.5, 0.5]];
+  for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (let k = -n; k <= n; k++) for (const [u, v, w] of B) { const x = (i + u) * a, y = (j + v) * a, z = (k + w) * a; if (x * x + y * y + z * z <= R * R) pts.push([x, y, z]); }
+  const key = (x, y, z) => `${Math.round(x / (a / 2))},${Math.round(y / (a / 2))},${Math.round(z / (a / 2))}`, set = new Set(pts.map((p) => key(...p)));
+  const nb = []; for (const s1 of [-1, 1]) for (const s2 of [-1, 1]) nb.push([s1, s2, 0], [s1, 0, s2], [0, s1, s2]);
+  const surf = pts.map(([x, y, z]) => nb.some(([u, v, w]) => !set.has(key(x + (u * a) / 2, y + (v * a) / 2, z + (w * a) / 2))));
+  return { pts, surf, N: pts.length, Ns: surf.filter(Boolean).length };
+}
+// Ньютонның III заңы: екі арбаша, арасында сығылған серіппе (k = 400 Н/м, сығылуы 4 см). Серіппе екеуін тең, қарама-қарсы күштермен итереді.
+export const N3 = { K: 400, X0: 0.04 };
+export function newton3Step(S, m1, m2, dt) {
+  const comp = Math.max(0, N3.X0 - (S.x2 - S.x1)), F = N3.K * comp; S.F = F;
+  S.v1 -= (F / m1) * dt; S.v2 += (F / m2) * dt; S.x1 += S.v1 * dt; S.x2 += S.v2 * dt; return S;
+}
+// Ядролық реакциялар: атомдық массалар (м.а.б.), Q = (Σm_баст − Σm_соң)·931,494 МэВ. Электрон массасы атомдық массаларда ескерілген (β⁻ үшін m_e = 0).
+export const NUCL = {
+  n: ['n', 0, 1, 1.008665], p: ['p', 1, 1, 1.007825], a: ['He', 2, 4, 4.002603], e: ['e', -1, 0, 0],
+  d: ['H', 1, 2, 2.014102], t: ['H', 1, 3, 3.016049], li7: ['Li', 3, 7, 7.016003], be9: ['Be', 4, 9, 9.012183],
+  c12: ['C', 6, 12, 12.0], c14: ['C', 6, 14, 14.003242], n14: ['N', 7, 14, 14.003074], o17: ['O', 8, 17, 16.999132],
+  u235: ['U', 92, 235, 235.04393], ba141: ['Ba', 56, 141, 140.914411], kr92: ['Kr', 36, 92, 91.926156],
+  ra226: ['Ra', 88, 226, 226.02541], rn222: ['Rn', 86, 222, 222.017578],
+};
+export function reactionQ(before, after) {
+  const s = (l, i) => l.reduce((a, k) => a + NUCL[k][i], 0), dm = s(before, 3) - s(after, 3);
+  return { Z0: s(before, 1), Z1: s(after, 1), A0: s(before, 2), A1: s(after, 2), dm, Q: dm * 931.494 };
+}
+// Обербек маятнигі: I = I₀ + 4m₀R², a = m·g·r²/(I + m·r²) (шкив r = 2 см, айқас жүктері m₀ = 100 г, I₀ = 0,002 кг·м² — 2D нұсқадағы мәндер).
+export const OBER = { r: 0.02, m0: 0.1, I0: 0.002, H: 0.8 };
+export function oberbeck(Rw, m, g = 9.81) {
+  const { r, m0, I0, H } = OBER, I = I0 + 4 * m0 * Rw * Rw, a = (m * g * r * r) / (I + m * r * r), t = Math.sqrt((2 * H) / a), M = m * (g - a) * r, eps = a / r;
+  return { I, a, t, M, eps, Im: M / eps };
+}
+// Ньютон зеңбірегі: Жер тартылысындағы қозғалыс (ХБЖ), жылдамдық-Верле әдісі. S = {x, y, vx, vy}, GM = 3,986·10¹⁴ м³/с².
+export const EARTH = { GM: 3.986e14, R: 6.371e6 };
+export function orbitStep(S, h) {
+  let r = Math.hypot(S.x, S.y), a = -EARTH.GM / (r * r * r);
+  S.vx += (a * S.x * h) / 2; S.vy += (a * S.y * h) / 2; S.x += S.vx * h; S.y += S.vy * h;
+  r = Math.hypot(S.x, S.y); a = -EARTH.GM / (r * r * r);
+  S.vx += (a * S.x * h) / 2; S.vy += (a * S.y * h) / 2; return S;
+}
+export function orbitVerdict(v, r) {
+  const v1 = Math.sqrt(EARTH.GM / r), k = v / v1, rp = (r * k * k) / (2 - k * k);
+  if (k < 0.995 && rp <= EARTH.R) return 'Жерге құлайды';
+  if (k < 0.995) return 'эллипс орбита (перигейі Жерден биік) — серік';
+  if (k < 1.005) return 'шеңбер бойымен — жасанды серік';
+  if (k < Math.SQRT2) return 'эллипс орбита — серік';
+  return 'парабола/гипербола — Жерден мүлде кетеді';
+}
+// Параллакс: жылдық r = 1/p (пк, p — бұрыштық секунд); горизонталь D = R⊕ / sin p.
+export const PC = { ly: 3.2616, km: 3.0857e13 };
+export const parallaxDist = (p) => ({ pc: 1 / p, ly: PC.ly / p, km: PC.km / p });
+export const horizDist = (pSec, R = 6371) => R / Math.sin((pSec / 3600) * (Math.PI / 180));

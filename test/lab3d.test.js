@@ -1226,3 +1226,45 @@ describe('бірқалыпты үдемелі қозғалыс', () => {
     const r = uam(0, 10, -3, 5.9); assert.ok(Math.abs(r.x - 6.785) < 1e-9 && Math.abs(r.l - (50 / 3 + (50 / 3 - 6.785))) < 1e-9);
   });
 });
+
+import { MOTOR, motorStep, motorOmegaAvg, goldCluster, N3, newton3Step, reactionQ, OBER, oberbeck, EARTH, orbitStep, orbitVerdict, parallaxDist, horizDist } from '../public/js/lab3d/physics.js';
+describe('3D: 24-топ (қозғалтқыш, нано, Ньютон III, ядролық реакция, Обербек, орбита, параллакс)', () => {
+  test('қозғалтқыш: орнықты айналымдағы орташа ω = (2/π)·NBIlw/b', () => {
+    const S = { a: 0.3, w: 0 }; let t = 0, A = 0, T = 0; const dt = 1e-4;
+    while (t < 20) { motorStep(S, 0.5, 3, 1, dt); t += dt; if (t > 10) { A += S.w * dt; T += dt; } }
+    const th = motorOmegaAvg(0.5, 3); assert.ok(Math.abs(Math.abs(A / T) - th) / th < 0.02, `${A / T} vs ${th}`);
+    assert.ok(Math.abs(MOTOR.N * 0.5 * 1.5 * MOTOR.l - 0.9) < 1e-12); // B = 0,5 Тл, I = 1,5 А: бір қабырғаға F = NBIl = 0,9 Н
+  });
+  test('алтын кластері: ГЦК торы, беттік атомдар үлесі d өскенде кемиді', () => {
+    const a = goldCluster(5); assert.equal(a.N, 3925); assert.equal(a.Ns, 1122);
+    const b = goldCluster(2), c = goldCluster(8); assert.ok(b.Ns / b.N > a.Ns / a.N && a.Ns / a.N > c.Ns / c.N);
+  });
+  test('Ньютон III: F₁₂ = −F₂₁, импульс сақталады, v₁/v₂ = m₂/m₁, энергия kx₀²/2', () => {
+    const S = { x1: 0, x2: 0, v1: 0, v2: 0 }; for (let i = 0; i < 20000; i++) newton3Step(S, 0.5, 1.5, 1e-5);
+    assert.ok(Math.abs(0.5 * S.v1 + 1.5 * S.v2) < 1e-12); assert.ok(Math.abs(S.v1 / S.v2 + 3) < 1e-9);
+    const E = 0.5 * 0.5 * S.v1 ** 2 + 0.5 * 1.5 * S.v2 ** 2; assert.ok(Math.abs(E - 0.5 * N3.K * N3.X0 ** 2) / E < 1e-3);
+  });
+  test('ядролық реакциялар: Z мен A сақталады, Q = Δm·931,494 МэВ', () => {
+    for (const [b, a] of [[['n14', 'a'], ['o17', 'p']], [['d', 't'], ['a', 'n']], [['u235', 'n'], ['ba141', 'kr92', 'n', 'n', 'n']], [['li7', 'p'], ['a', 'a']], [['ra226'], ['rn222', 'a']], [['c14'], ['n14', 'e']], [['be9', 'a'], ['c12', 'n']]]) {
+      const q = reactionQ(b, a); assert.equal(q.Z0, q.Z1); assert.equal(q.A0, q.A1);
+    }
+    assert.ok(Math.abs(reactionQ(['d', 't'], ['a', 'n']).Q - 17.59) < 0.01);
+    assert.ok(Math.abs(reactionQ(['n14', 'a'], ['o17', 'p']).Q + 1.19) < 0.01);
+    assert.ok(Math.abs(reactionQ(['ra226'], ['rn222', 'a']).Q - 4.87) < 0.01);
+  });
+  test('Обербек: өлшенген I = m(g − a)r²/a теориямен I₀ + 4m₀R² сәйкес', () => {
+    for (const R of [0.05, 0.15, 0.25]) { const q = oberbeck(R, 0.15); assert.ok(Math.abs(q.Im - (OBER.I0 + 4 * OBER.m0 * R * R)) < 1e-12); assert.ok(Math.abs(OBER.H - (q.a * q.t * q.t) / 2) < 1e-12); }
+  });
+  test('Ньютон зеңбірегі: v₁-де шеңбер, период 2π√(r³/GM), энергия сақталады', () => {
+    const r = EARTH.R + 4e5, v = Math.sqrt(EARTH.GM / r), S = { x: r, y: 0, vx: 0, vy: v }, T = 2 * Math.PI * Math.sqrt(r ** 3 / EARTH.GM);
+    const E0 = v * v / 2 - EARTH.GM / r, h = 1; let rmin = r, rmax = r;
+    for (let t = 0; t < T; t += h) { orbitStep(S, h); const q = Math.hypot(S.x, S.y); rmin = Math.min(rmin, q); rmax = Math.max(rmax, q); }
+    assert.ok((rmax - rmin) / r < 1e-6); const E = (S.vx ** 2 + S.vy ** 2) / 2 - EARTH.GM / Math.hypot(S.x, S.y); assert.ok(Math.abs((E - E0) / E0) < 1e-8);
+    assert.ok(Math.abs(Math.atan2(S.y, S.x)) < 1e-3); assert.ok(Math.abs(T / 60 - 92.4) < 0.2);
+    assert.equal(orbitVerdict(7000, r), 'Жерге құлайды'); assert.match(orbitVerdict(11000, r), /кетеді/);
+  });
+  test('параллакс: r = 1/p; Ай үшін D ≈ 384 000 км', () => {
+    const q = parallaxDist(0.768); assert.ok(Math.abs(q.pc - 1.302) < 1e-3 && Math.abs(q.ly - 4.247) < 1e-3);
+    assert.ok(Math.abs(horizDist(3420) - 384261) < 1);
+  });
+});
