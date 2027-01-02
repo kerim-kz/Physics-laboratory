@@ -446,3 +446,63 @@ describe('Джоуль–Ленц заңы', () => {
     assert.ok(Math.abs(b.Q1 / a.Q1 - 4) < 1e-12);
   });
 });
+
+// ================= 7-топ =================
+import { damped, dampedX, generator, electroK, FARADAY, grating, integrate as integrate7 } from '../public/js/lab3d/physics.js';
+
+describe('еркін өшетін тербелістер', () => {
+  test('аналитикалық x(t) қозғалыс теңдеуін сандық шешіммен сәйкес (периодты, апериодты, кризистік)', () => {
+    for (const b of [0.25, 0.9, 9, 4]) { // 4 кг/с — m = 0,2, k = 20 үшін кризистік: b = 2√(mk)
+      const m = 0.2, k = 20, f = (t, [x, v]) => [v, (-k * x - b * v) / m];
+      let y = [0.06, 0], t = 0;
+      for (let i = 0; i < 2000; i++) { y = integrate7(f, t, y, 0.001, 0.0002); t += 0.001; }
+      assert.ok(Math.abs(y[0] - dampedX({ m, k, b, x0: 0.06, t })) < 1e-6, `b = ${b}`);
+    }
+  });
+  test('период T = 2π/√(ω₀² − γ²) және декремент δ = γT; көрші амплитудалар қатынасы e^δ', () => {
+    const p = { m: 0.2, k: 20, b: 0.25 }, d = damped(p);
+    assert.ok(Math.abs(d.T - 0.62955) < 1e-4 && Math.abs(d.dec - 0.39347) < 1e-4 && d.regime === 'periodic');
+    // бір периодтан кейін (тыныштықтан босатылған жүк) ығысу дәл e^(−δ) есе кемиді
+    const x0 = dampedX({ ...p, x0: 0.06, t: 0 }), x1 = dampedX({ ...p, x0: 0.06, t: d.T });
+    assert.ok(Math.abs(x0 / x1 - Math.exp(d.dec)) < 1e-9);
+  });
+  test('балда γ > ω₀ — апериодты, кризистік шек b = 2√(mk)', () => {
+    assert.equal(damped({ m: 0.2, k: 20, b: 9 }).regime, 'aperiodic');
+    assert.equal(damped({ m: 0.2, k: 20, b: 4 }).regime, 'critical');
+  });
+});
+
+describe('айнымалы ток генераторы', () => {
+  test('E_m = NBSω; e = −N dΦ/dt', () => {
+    const p = { N: 100, B: 0.2, S: 0.02, nu: 0.5 };
+    assert.ok(Math.abs(generator({ ...p, t: 0 }).Em - 100 * 0.2 * 0.02 * Math.PI) < 1e-12);
+    for (const t of [0.1, 0.37, 1.2]) {
+      const h = 1e-6, dphi = (generator({ ...p, t: t + h }).phi - generator({ ...p, t: t - h }).phi) / (2 * h);
+      assert.ok(Math.abs(generator({ ...p, t }).e + p.N * dphi) < 1e-6);
+    }
+  });
+});
+
+describe('электролиз', () => {
+  test('k = M/(zF): мыс 0,329, күміс 1,118, мырыш 0,339 мг/Кл', () => {
+    assert.ok(Math.abs(electroK(0.063546, 2) * 1e6 - 0.3293) < 1e-4);
+    assert.ok(Math.abs(electroK(0.107868, 1) * 1e6 - 1.1180) < 1e-4);
+    assert.ok(Math.abs(electroK(0.06538, 2) * 1e6 - 0.3388) < 1e-4);
+  });
+  test('m = kIt: 2 А, 16 мин — 0,632 г мыс', () => {
+    assert.ok(Math.abs(electroK(0.063546, 2) * 2 * 960 * 1000 - 0.632) < 1e-3);
+    assert.equal(FARADAY, 96485);
+  });
+});
+
+describe('дифракциялық тор', () => {
+  test('d sin φ = kλ және x = L tg φ; k_max = ⌊d/λ⌋', () => {
+    const g = grating({ d: 1e-3 / 300, lam: 650e-9, L: 0.5 });
+    assert.equal(g.kmax, 5);
+    for (const o of g.orders) { assert.ok(Math.abs((1e-3 / 300) * Math.sin(o.phi) - o.k * 650e-9) < 1e-15); assert.ok(Math.abs(o.x - 0.5 * Math.tan(o.phi)) < 1e-12); }
+    assert.ok(Math.abs(g.orders.find((o) => o.k === 1).x - 0.0994) < 1e-4);
+  });
+  test('d/λ бүтін сан болса, ол рет экранға шықпайды (φ = 90°)', () => {
+    assert.equal(grating({ d: 2e-6, lam: 500e-9, L: 1 }).kmax, 3);
+  });
+});

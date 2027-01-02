@@ -162,3 +162,12 @@ export function drawTexture(w, h, draw) {
   redraw();
   return { tex: t, redraw, canvas: c };
 }
+
+// Толқын ұзындығы (нм) → экрандағы түс [r, g, b] (0…1). Көрінетін аралықтың шеттерінде жарықтылық кемиді.
+export function spectrumRGB(nm) {
+  let r = 0, g = 0, b = 0;
+  if (nm < 440) { r = -(nm - 440) / 40; b = 1; } else if (nm < 490) { g = (nm - 440) / 50; b = 1; } else if (nm < 510) { g = 1; b = -(nm - 510) / 20; }
+  else if (nm < 580) { r = (nm - 510) / 70; g = 1; } else if (nm < 645) { r = 1; g = -(nm - 645) / 65; } else r = 1;
+  const f = nm < 420 ? 0.3 + (0.7 * (nm - 380)) / 40 : nm > 680 ? 0.3 + (0.7 * (720 - nm)) / 40 : 1;
+  return [r * f, g * f, b * f];
+}

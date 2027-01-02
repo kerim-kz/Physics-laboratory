@@ -243,7 +243,7 @@ export async function createLab(host, o = {}) {
   host.append(stage, side, bar);
   await new Promise((r) => requestAnimationFrame(r));
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'low', powerPreference: 'high-performance', preserveDrawingBuffer: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'low', powerPreference: 'high-performance', preserveDrawingBuffer: true, stencil: true }); // трафарет: айнадағы жорамал кескінді айна шегімен кесу үшін
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
