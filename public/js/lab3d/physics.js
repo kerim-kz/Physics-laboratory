@@ -859,3 +859,12 @@ export function bMagnet(muq, Lm, px, py, pz) {
 }
 // Масс-спектрометр: жылдамдық сүзгісі v = E/B; ион радиусы r = mv/(qB) (m — а.м.б., q = +e).
 export function massSpec(A1, A2, E, B, q = 1.602176634e-19, u = 1.66053907e-27) { const v = E / B; return { v, r1: (A1 * u * v) / (q * B), r2: (A2 * u * v) / (q * B) }; }
+// Максвелл таралуы: f(v) = 4π(M/2πRT)^{3/2} v² exp(−Mv²/2RT); v_ы = √(2RT/M), ⟨v⟩ = √(8RT/πM), v_кв = √(3RT/M).
+export function maxwellF(v, T, M, R = 8.314) { const a = M / (2 * R * T); return 4 * Math.PI * Math.pow(a / Math.PI, 1.5) * v * v * Math.exp(-a * v * v); }
+export function maxwellSpeeds(T, M, R = 8.314) { return { vp: Math.sqrt((2 * R * T) / M), vav: Math.sqrt((8 * R * T) / (Math.PI * M)), vrms: Math.sqrt((3 * R * T) / M) }; }
+// Бірқалыпты үдемелі қозғалыс: x = x₀ + v₀t + at²/2, v = v₀ + at; жүрілген жол l бұрылу нүктесін (v = 0) ескереді.
+export function uam(x0, v0, a, t) {
+  const X = (s) => x0 + v0 * s + (a * s * s) / 2, x = X(t), v = v0 + a * t, ts = a !== 0 ? -v0 / a : -1;
+  const l = ts > 0 && ts < t ? Math.abs(X(ts) - x0) + Math.abs(x - X(ts)) : Math.abs(x - x0);
+  return { x, v, l };
+}

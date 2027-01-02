@@ -687,3 +687,32 @@ export function barMagnet({ L = 0.1, T = 0.016 } = {}) {
   }
   return { group: g, L, T };
 }
+
+// ---------- жол макеті (үстелдегі түзу жол, белгілері масштабпен) ----------
+// redraw(xmin, xmax, unit): жолдың сол ұшы xmin, оң ұшы xmax шамасына сәйкес; белгілер 1–2–5·10ⁿ қадаммен.
+export function road({ L = 1.5, W = 0.16 } = {}) {
+  const g = new THREE.Group(); g.name = 'road';
+  g.add(mesh(new THREE.BoxGeometry(L + 0.12, 0.012, W + 0.14), MAT.painted(0x5f7f4a, 0.9), 0, 0.006, 0));
+  const tex = MAT.drawTexture(4096, 256, (c, w, h, xmin = 0, xmax = 100, unit = 'м') => {
+    c.fillStyle = '#3b3f44'; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(0, 10, w, 6); c.fillRect(0, h - 16, w, 6);
+    for (let x = 0; x < w; x += 90) c.fillRect(x, h / 2 - 3, 50, 6);
+    const pad = (0.04 / (L + 0.08)) * w, X = (v) => pad + ((v - xmin) / (xmax - xmin)) * (w - 2 * pad);
+    let st = Math.pow(10, Math.floor(Math.log10((xmax - xmin) / 4))); if ((xmax - xmin) / st > 12) st *= 5; else if ((xmax - xmin) / st > 6) st *= 2;
+    c.font = `700 64px ${MONO}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (let v = Math.ceil(xmin / st) * st; v <= xmax + 1e-9; v += st) { const x = X(v); c.fillStyle = Math.abs(v) < 1e-9 ? '#ff6b5a' : '#ffd84a'; c.fillRect(x - 4, 16, 8, 44); c.fillText(fmt(v, st < 1 ? 1 : 0), x, 98); }
+    c.fillStyle = '#ffffff'; c.textAlign = 'right'; c.fillText(unit, w - 14, h - 50);
+  });
+  const top = mesh(new THREE.PlaneGeometry(L + 0.08, W), new THREE.MeshStandardMaterial({ map: tex.tex, roughness: 0.85 }), 0, 0.0125, 0); top.rotation.x = -Math.PI / 2; g.add(top);
+  return { group: g, L, W, redraw: (a, b, u) => tex.redraw(a, b, u) };
+}
+// ---------- ойыншық автокөлік (көрнекілік үшін, масштабсыз) ----------
+export function toyCar({ color = 0x1565c0, opacity = 1 } = {}) {
+  const g = new THREE.Group(); g.name = 'toyCar';
+  const tr = opacity < 1 ? { transparent: true, opacity, depthWrite: false } : {};
+  const body = mesh(new THREE.BoxGeometry(0.072, 0.018, 0.03), new THREE.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.2, ...tr }), 0, 0.015, 0); g.add(body);
+  const cab = mesh(new THREE.BoxGeometry(0.038, 0.014, 0.027), new THREE.MeshStandardMaterial({ color: 0x1b2a36, roughness: 0.1, ...tr }), -0.005, 0.03, 0); g.add(cab);
+  const wheels = [];
+  for (const x of [-0.022, 0.022]) for (const z of [-0.015, 0.015]) { const w = mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.006, 16), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9, ...tr }), x, 0.009, z); w.rotation.x = Math.PI / 2; g.add(w); wheels.push(w); }
+  return { group: g, wheels, spin(a) { wheels.forEach((w) => (w.rotation.y = a)); } };
+}
