@@ -192,7 +192,7 @@ export function makeChart(host, o) {
     const W = Math.max(50, r.width), H = Math.max(50, r.height);
     if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    const all = series.flatMap((s) => s.pts), L = 44, B = 26, T = 8, R = 10;
+    const all = series.flatMap((s) => s.pts).filter((p) => isFinite(p[0]) && isFinite(p[1])), L = 44, B = 26, T = 8, R = 10;
     let x0 = o.x.min ?? Math.min(0, ...all.map((p) => p[0])), x1 = o.x.max ?? Math.max(x0 + (o.x.span || 1), ...all.map((p) => p[0]));
     if (o.x.window && all.length) { x1 = Math.max(o.x.window, Math.max(...all.map((p) => p[0]))); x0 = x1 - o.x.window; }
     // y.auto: ось нөлден емес, деректердің ең кіші мәнінен басталады
@@ -213,7 +213,7 @@ export function makeChart(host, o) {
     for (const s of series) {
       g.strokeStyle = s.color; g.fillStyle = s.color; g.lineWidth = s.width || 2; g.setLineDash(s.dash || []);
       if (s.dots) s.pts.forEach((p) => { g.beginPath(); g.arc(X(p[0]), Y(p[1]), 3.5, 0, 7); g.fill(); });
-      else { g.beginPath(); s.pts.forEach((p, i) => (i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1])))); g.stroke(); }
+      else { g.beginPath(); let pen = false; s.pts.forEach((p) => { if (!isFinite(p[0]) || !isFinite(p[1])) { pen = false; return; } if (pen) g.lineTo(X(p[0]), Y(p[1])); else g.moveTo(X(p[0]), Y(p[1])); pen = true; }); g.stroke(); } // NaN — сызықтың үзілісі
     }
     g.restore();
     if (series.length > 1) { let lx = L + 8; g.textAlign = 'left'; for (const s of series) { g.fillStyle = s.color; g.fillRect(lx, T + 18, 10, 3); g.fillStyle = ink; g.fillText(s.name, lx + 14, T + 23); lx += g.measureText(s.name).width + 30; } }

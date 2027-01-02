@@ -923,3 +923,40 @@ describe('ЭМ толқындар шкаласы', () => {
     const E = (l) => (H_PL17 * 2.998e8) / l / 1.602176634e-19; assert.ok(Math.abs(E(537e-9) - 2.309) < 0.002 && Math.abs(E(1e-10) - 12398) < 5);
   });
 });
+
+// ---------- 18-топ ----------
+import { psatWater as psat18, transitDepth, eyeCalc, reynolds, forcesOnBlock, fhCurrent, FH_E1 } from '../public/js/lab3d/physics.js';
+
+describe('булану', () => {
+  test('қаныққан бу қысымы (Антуан, кПа): 100 °C ≈ 101,3 кПа (±1 %), 20 °C ≈ 2,34 кПа', () => { assert.ok(Math.abs(psat18(100) - 101.3) < 1 && Math.abs(psat18(20) - 2.34) < 0.03); });
+});
+
+describe('транзит әдісі', () => {
+  test('Юпитер (11,2 R⊕) Күн тәрізді жұлдыз алдында ≈ 1,06 %; Жер ≈ 0,0084 %', () => { assert.ok(Math.abs(transitDepth(11.2, 1) * 100 - 1.056) < 0.002 && Math.abs(transitDepth(1, 1) * 100 - 0.0084) < 0.0002); });
+});
+
+describe('көз оптикасы', () => {
+  test('миопия (L = 17,54 мм): алыс нәрсенің кескіні 16,67 мм-де, −3 дптр көзілдірікпен — торқабықта', () => {
+    const L = 1 / 57; const a = eyeCalc({ L, d: Infinity }); assert.ok(Math.abs(a.f * 1000 - 16.667) < 0.01 && !a.sharp);
+    const b = eyeCalc({ L, d: Infinity, Dg: -3 }); assert.ok(b.sharp && Math.abs(b.f - L) < 1e-9);
+  });
+  test('қалыпты көз 25 см-дегі нәрсені аккомодациямен анық көреді (D = 64 дптр)', () => { const c = eyeCalc({ L: 1 / 60, d: 0.25 }); assert.ok(c.sharp && Math.abs(c.De - 64) < 1e-9); });
+});
+
+describe('Рейнольдс саны', () => {
+  test('су, v = 4 см/с, d = 20 мм → Re = 800; v = 20 см/с → 4000', () => { assert.ok(Math.abs(reynolds(1000, 0.04, 0.02, 0.001) - 800) < 1e-9 && Math.abs(reynolds(1000, 0.2, 0.02, 0.001) - 4000) < 1e-9); });
+});
+
+describe('механикадағы күштер', () => {
+  test('m = 1 кг, μ = 0,3: F = 2 Н — тыныштық (F_үйк = 2 Н); F = 4 Н — a = (4 − 2,943)/1', () => {
+    const a = forcesOnBlock(1, 2, 0.3); assert.ok(!a.slide && a.Ff === 2 && a.a === 0);
+    const b = forcesOnBlock(1, 4, 0.3); assert.ok(b.slide && Math.abs(b.a - (4 - 0.3 * 9.81)) < 1e-12 && Math.abs(b.N - 9.81) < 1e-12);
+  });
+});
+
+describe('Франк — Герц', () => {
+  test('ток 4,9 В, 9,8 В, 14,7 В кезінде күрт кемиді (көрші максимумдар арасы 4,9 В), λ = hc/(4,9 эВ) ≈ 253 нм', () => {
+    for (const n of [1, 2, 3]) { const U = n * FH_E1; assert.ok(fhCurrent(U + 1e-6) < fhCurrent(U - 1e-6) * 0.75); }
+    assert.ok(Math.abs((6.62607e-34 * 2.998e8) / (1.602e-19 * FH_E1) * 1e9 - 253) < 1);
+  });
+});

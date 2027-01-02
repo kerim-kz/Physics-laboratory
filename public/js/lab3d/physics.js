@@ -651,3 +651,26 @@ export function measStats(list) {
   const mean = list.reduce((a, b) => a + b, 0) / n, d = Math.max(0.005, list.reduce((a, b) => a + Math.abs(b - mean), 0) / n);
   return { n, mean, d, eps: (d / mean) * 100 };
 }
+// Транзит тереңдігі ΔF/F = (Rп/R*)²; Rп — Жер радиусымен, R* — Күн радиусымен (R☉ ≈ 109 R⊕).
+export const transitDepth = (RpEarth, RsSun) => (RpEarth / (RsSun * 109)) ** 2;
+// Көз — жұқа линза моделі: L — торқабыққа дейінгі қашықтық (м), d — нәрсеге дейін (м), Dg — көзілдірік (дптр).
+// Аккомодация көз бұршағының күшін 60…64 дптр аралығында таңдайды; кескін қашықтығы f = 1/(De + Dg − 1/d).
+export function eyeCalc({ L, d, Dg = 0, Dmin = 60, Dacc = 4 }) {
+  const inv = Number.isFinite(d) ? 1 / d : 0, need = 1 / L + inv - Dg, De = Math.max(Dmin, Math.min(Dmin + Dacc, need)), f = 1 / (De + Dg - inv);
+  return { L, f, De, sharp: Math.abs(f - L) < 0.0002 };
+}
+// Рейнольдс саны Re = ρvd/η (ρ — кг/м³, v — м/с, d — м, η — Па·с).
+export const reynolds = (rho, v, d, eta) => (rho * v * d) / eta;
+// Горизонталь беттегі брусок: тарту күші F, үйкеліс коэффициенті μ (тыныштық = сырғанау, 2D нұсқадағыдай).
+export function forcesOnBlock(m, F, mu, g = G_EARTH) {
+  const N = m * g, Fmax = mu * N, slide = F > Fmax;
+  return { mg: m * g, N, Fmax, Ff: slide ? Fmax : F, slide, a: slide ? (F - Fmax) / m : 0 };
+}
+// Франк — Герц: сынаптың бірінші қозу энергиясы (эВ) және анод тогының сапалық моделі (салыстырмалы бірлік, 2D нұсқадағыдай):
+// I ∝ U^1,5, әр 4,9 В сайын 0,9 В аралығында ток 75 %-ға дейін кемиді.
+export const FH_E1 = 4.9;
+export function fhCurrent(U) {
+  const n = Math.floor(U / FH_E1), rem = U - n * FH_E1, base = Math.pow(Math.max(0, U), 1.5) * 0.06;
+  const dip = rem < 0.9 && n > 0 ? 1 - 0.75 * (1 - rem / 0.9) : 1;
+  return Math.max(0, base * (0.55 + 0.45 * dip));
+}
