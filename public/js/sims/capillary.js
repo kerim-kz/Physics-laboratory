@@ -1,7 +1,7 @@
 /* Капиллярлық құбылыстар: әртүрлі радиусты шыны түтіктер сұйыққа батырылған. Жұғатын сұйық (су, спирт) көтеріледі, жұқпайтын (сынап) төмендейді: h = 2σ/(ρgr). */
 (function () {
   var R = window.Real, g = 9.81;
-  var LIQ = { water: ['Су', 0.073, 1000, 'water', 1], spirit: ['Спирт', 0.022, 790, 'alcohol', 1], merc: ['Сынап', 0.47, 13600, 'mercury', -1] };
+  var LIQ = { water: ['Су', 0.073, 1000, 'water', 1], spirit: ['Спирт', 0.022, 790, 'alcohol', 1], merc: ['Сынап', 0.47, 13600, 'mercury', Math.cos(140 * Math.PI / 180)] }; // соңғы сан — cos θ (сынап–шыны: θ ≈ 140°)
   Sim.create({
     aspect: 0.6, aspectNarrow: 1.0, grid: false, autoplay: true,
     hint: 'Түтіктің радиусы кіші болған сайын сұйық жоғары көтеріледі. Сынап неге төмендейді? Менискінің пішініне қара.',
@@ -10,16 +10,16 @@
       { type: 'range', key: 'r', label: 'Ең жіңішке түтіктің радиусы r', min: 0.15, max: 0.6, step: 0.05, value: 0.25, unit: 'мм', digits: 2 },
     ],
     readouts: [
-      { key: 'h1', label: 'r түтігіндегі биіктік h = 2σ/(ρgr)', unit: 'см', digits: 2 },
+      { key: 'h1', label: 'r түтігіндегі биіктік h = 2σcosθ/(ρgr)', unit: 'см', digits: 2 },
       { key: 'h2', label: '2r түтігінде', unit: 'см', digits: 2 },
       { key: 'h4', label: '4r түтігінде', unit: 'см', digits: 2 },
-      { key: 'dp', label: 'Лаплас қысымы Δp = 2σ/r', unit: 'Па', digits: 0 },
+      { key: 'dp', label: 'Лаплас қысымы Δp = 2σcosθ/r', unit: 'Па', digits: 0 },
     ],
     init: function (api) { api.S.t = 0; },
     step: function (api, dt) { api.S.t += dt; if (api.S.t > 4) return false; },
     read: function (api) {
       var P = api.P, L = LIQ[P.liq], h = function (k) { return L[4] * 2 * L[1] / (L[2] * g * P.r * k / 1000) * 100; };
-      return { h1: h(1), h2: h(2), h4: h(4), dp: 2 * L[1] / (P.r / 1000) };
+      return { h1: h(1), h2: h(2), h4: h(4), dp: 2 * L[1] * L[4] / (P.r / 1000) };
     },
     draw: function (api, ctx, W, H) {
       var P = api.P, S = api.S, L = LIQ[P.liq], table = H * 0.93, wide = W > 640, merc = L[4] < 0;
