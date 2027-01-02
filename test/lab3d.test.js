@@ -681,3 +681,49 @@ describe('тежелу жолы', () => {
     assert.ok(Math.abs(brakingCalc({ v0: 20, a: 4.5 }).sb / brakingCalc({ v0: 10, a: 4.5 }).sb - 4) < 1e-12);
   });
 });
+
+// ================= 11-топ =================
+import { flatCap, jurin, carnotCycle, carnotPoint, maxwellPdf, meanSpeed } from '../public/js/lab3d/physics.js';
+
+describe('жазық конденсатор', () => {
+  test('S = 300 см², d = 4 мм: C = 66,4 пФ; U = const кезінде q ∝ 1/d', () => {
+    const a = flatCap({ S: 0.03, d: 0.004, U: 300 }), b = flatCap({ S: 0.03, d: 0.008, U: 300 });
+    assert.ok(Math.abs(a.C * 1e12 - 66.41) < 0.01 && Math.abs(a.q / b.q - 2) < 1e-12 && a.U === 300);
+  });
+  test('q = const: d 2 есе артса, U 2 есе артады, E өзгермейді, W 2 есе артады', () => {
+    const a = flatCap({ S: 0.03, d: 0.004, q: 20e-9, conn: 'off' }), b = flatCap({ S: 0.03, d: 0.008, q: 20e-9, conn: 'off' });
+    assert.ok(Math.abs(b.U / a.U - 2) < 1e-12 && Math.abs(b.E - a.E) < 1e-6 && Math.abs(b.W / a.W - 2) < 1e-12);
+  });
+  test('ε = 7 шыны сыйымдылықты 7 есе арттырады', () => {
+    assert.ok(Math.abs(flatCap({ S: 0.03, d: 0.004, eps: 7, U: 1 }).C / flatCap({ S: 0.03, d: 0.004, U: 1 }).C - 7) < 1e-12);
+  });
+});
+
+describe('капиллярлық құбылыстар', () => {
+  test('су, r = 0,25 мм: h ≈ 5,95 см; r 2 есе артса — h 2 есе кемиді', () => {
+    const h1 = jurin({ sigma: 0.073, rho: 1000, r: 0.25e-3 }), h2 = jurin({ sigma: 0.073, rho: 1000, r: 0.5e-3 });
+    assert.ok(Math.abs(h1 * 100 - 5.953) < 0.005 && Math.abs(h1 / h2 - 2) < 1e-12);
+  });
+  test('сынап (θ = 140°) төмендейді', () => {
+    const h = jurin({ sigma: 0.47, rho: 13600, r: 0.25e-3, theta: (140 * Math.PI) / 180 });
+    assert.ok(h < 0 && Math.abs(h * 100 + 2.159) < 0.005);
+  });
+});
+
+describe('Карно циклі', () => {
+  test('T₁ = 600 К, T₂ = 300 К, V₂/V₁ = 2: Q₁ = 3,46 кДж, η = 50 %, A = Q₁ − Q₂', () => {
+    const c = carnotCycle({ T1: 600, T2: 300, V1: 0.01, r: 2 });
+    assert.ok(Math.abs(c.Q1 - 3457.7) < 0.5 && Math.abs(c.eta - 0.5) < 1e-12 && Math.abs(c.A - (c.Q1 - c.Q2)) < 1e-9 && Math.abs(c.A / c.Q1 - c.eta) < 1e-12);
+  });
+  test('ΔS = Q₁/T₁ = Q₂/T₂; адиабата ұштарында pV^γ тұрақты', () => {
+    const c = carnotCycle({ T1: 800, T2: 275, V1: 0.01, r: 2.5 }), a = carnotPoint(c, 800, 275, 1), b = carnotPoint(c, 800, 275, 1.9999);
+    assert.ok(Math.abs(c.Q1 / 800 - c.Q2 / 275) < 1e-9 && Math.abs((a.p * a.V ** (5 / 3)) / (b.p * b.V ** (5 / 3)) - 1) < 1e-9);
+  });
+});
+
+describe('Максвелл үлестірімі', () => {
+  test('нормаланған, ⟨v⟩ = √(8/π)·a; азот 300 К — 476 м/с', () => {
+    let s = 0, m = 0; for (let v = 0.0005; v < 8; v += 0.001) { s += maxwellPdf(v, 1) * 0.001; m += v * maxwellPdf(v, 1) * 0.001; }
+    assert.ok(Math.abs(s - 1) < 1e-4 && Math.abs(m - Math.sqrt(8 / Math.PI)) < 1e-4 && Math.abs(meanSpeed(300, 0.028 / 6.02214e23) - 476.3) < 0.5);
+  });
+});

@@ -473,3 +473,32 @@ export function psatWater(t) {
 export function tBoil(p) { let lo = 0, hi = 250; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (psatWater(m) < p) lo = m; else hi = m; } return (lo + hi) / 2; }
 // Тежелу: реакция кезіндегі жол мен тежелу жолы (v₀ — м/с, a — м/с²)
 export function braking({ v0, a, tr = 1 }) { const sr = v0 * tr, sb = (v0 * v0) / (2 * a); return { sr, sb, s: sr + sb, tb: v0 / a }; }
+
+// ================= 11-топ =================
+export const EPS0 = 8.8541878e-12;
+// Жазық конденсатор: U = const (ток көзіне қосулы) не q = const (ажыратылған).
+export function flatCap({ S, d, eps = 1, U, q, conn = 'on' }) {
+  const C = (EPS0 * eps * S) / d, u = conn === 'on' ? U : q / C, Q = C * u;
+  return { C, U: u, q: Q, E: u / d, W: 0.5 * C * u * u, sigma: Q / S };
+}
+// Капиллярдағы сұйық бағанының биіктігі (Жюрен заңы), h < 0 — төмендеу.
+export const jurin = ({ sigma, rho, r, theta = 0, g = G_EARTH }) => (2 * sigma * Math.cos(theta)) / (rho * g * r);
+// Карно циклі (идеал газ, ν моль, γ): 1→2 изотерма T1, 2→3 адиабата, 3→4 изотерма T2, 4→1 адиабата.
+export const R_GAS = 8.314;
+export function carnotCycle({ T1, T2, V1, r, nu = 1, gamma = 5 / 3 }) {
+  const k = (T1 / T2) ** (1 / (gamma - 1)), V2 = V1 * r, V3 = V2 * k, V4 = V1 * k;
+  const Q1 = nu * R_GAS * T1 * Math.log(r), Q2 = nu * R_GAS * T2 * Math.log(V3 / V4);
+  return { V: [V1, V2, V3, V4], Q1, Q2, A: Q1 - Q2, eta: 1 - T2 / T1, dS: Q1 / T1 };
+}
+export function carnotPoint(c, T1, T2, u, nu = 1, gamma = 5 / 3) { // u ∈ [0, 4)
+  const [V1, V2, V3, V4] = c.V, ph = Math.floor(u) % 4, f = u - Math.floor(u);
+  let V, T;
+  if (ph === 0) { V = V1 * (V2 / V1) ** f; T = T1; }
+  else if (ph === 1) { V = V2 * (V3 / V2) ** f; T = T1 * (V2 / V) ** (gamma - 1); }
+  else if (ph === 2) { V = V3 * (V4 / V3) ** f; T = T2; }
+  else { V = V4 * (V1 / V4) ** f; T = T2 * (V4 / V) ** (gamma - 1); }
+  return { V, T, p: (nu * R_GAS * T) / V, ph };
+}
+// Максвелл үлестірімі (3D): a = √(kT/m).
+export const maxwellPdf = (v, a) => Math.sqrt(2 / Math.PI) * (v * v) / a ** 3 * Math.exp((-v * v) / (2 * a * a));
+export const meanSpeed = (T, m) => Math.sqrt((8 * K_B * T) / (Math.PI * m));
