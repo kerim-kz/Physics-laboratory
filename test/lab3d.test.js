@@ -567,3 +567,70 @@ describe('Бернулли теңдеуі', () => {
     assert.ok(Math.abs(thinWingLift({ v: 24, alpha: 0.1, S: 0.03 }) / thinWingLift({ v: 12, alpha: 0.1, S: 0.03 }) - 4) < 1e-12);
   });
 });
+
+// ================= 9-топ =================
+import { adcQuantize, aliasFreq, gasCompress, bindingEnergy, semfPerNucleon, planck, rayleighJeans, WIEN_B, SIGMA_SB, bohrE, bohrR, bohrTransition } from '../public/js/lab3d/physics.js';
+
+describe('аналогты-сандық түрлендіргіш', () => {
+  test('n разрядта 2ⁿ деңгей, шеткі кернеулер 0…0 және 1…1 кодтарына сәйкес', () => {
+    assert.equal(adcQuantize(-1, 3).code, '000'); assert.equal(adcQuantize(1, 3).code, '111'); assert.equal(adcQuantize(1, 8).level, 255);
+    assert.equal(adcQuantize(0.3, 3).code, '101');
+  });
+  test('кванттау қателігі қадамның жартысынан аспайды', () => {
+    for (let v = -1; v <= 1; v += 0.001) assert.ok(Math.abs(v - adcQuantize(v, 4).q) <= 1 / 15 + 1e-12);
+  });
+  test('алиасинг: f_д < 2f болса, жиілік |f − k·f_д|-ға айналады', () => {
+    assert.equal(aliasFreq(4, 20), 4); assert.equal(aliasFreq(4, 6), 2); assert.equal(aliasFreq(9, 10), 1);
+  });
+});
+
+describe('адиабаталық процесс', () => {
+  test('pVᵞ = const және TV^(γ−1) = const; V₁/V = 12 — t ≈ 519 °C', () => {
+    const a = gasCompress({ r: 12 });
+    assert.ok(Math.abs(a.p - 101.3e3 * 12 ** 1.4) < 1e-6 && Math.abs(a.T - 273 - 518.66) < 0.01);
+    assert.ok(Math.abs((a.p / 12) / a.T - 101.3e3 / 293) < 1e-9); // pV/T = const
+  });
+  test('изотермалық сығуда T өзгермейді, p = p₀·r', () => {
+    const b = gasCompress({ r: 5, adiabatic: false }); assert.equal(b.T, 293); assert.ok(Math.abs(b.p - 506.5e3) < 1e-6);
+  });
+});
+
+describe('масса ақауы', () => {
+  test('⁴He: Δm = 0,030377 м.а.б., E = 28,30 МэВ, E/A = 7,07 МэВ', () => {
+    const r = bindingEnergy({ Z: 2, A: 4, M: 4.002603 });
+    assert.ok(Math.abs(r.dm - 0.030377) < 1e-9 && Math.abs(r.E - 28.296) < 0.01 && Math.abs(r.e - 7.074) < 0.001);
+  });
+  test('⁵⁶Fe-нің меншікті байланыс энергиясы ²³⁸U-дан үлкен; Вайцзеккер формуласы ≈ 1 % дәлдікпен', () => {
+    const fe = bindingEnergy({ Z: 26, A: 56, M: 55.934936 }).e, u = bindingEnergy({ Z: 92, A: 238, M: 238.050788 }).e;
+    assert.ok(fe > u && Math.abs(fe - 8.79) < 0.01);
+    assert.ok(Math.abs(semfPerNucleon(56) / fe - 1) < 0.01 && Math.abs(semfPerNucleon(238) / u - 1) < 0.01);
+  });
+});
+
+describe('жылулық сәулелену', () => {
+  test('Планк қисығының максимумы Вин заңына сәйкес', () => {
+    for (const T of [1500, 5800, 10000]) {
+      let best = 0, bl = 0; for (let l = 100e-9; l < 4e-6; l += 0.2e-9) { const v = planck(l, T); if (v > best) { best = v; bl = l; } }
+      assert.ok(Math.abs(bl - WIEN_B / T) < 0.5e-9, `T = ${T}`);
+    }
+  });
+  test('π∫B dλ = σT⁴ (Стефан — Больцман)', () => {
+    const T = 3000; let s = 0; for (let l = 5e-9; l < 2e-4; l += 1e-9) s += planck(l, T) * 1e-9;
+    assert.ok(Math.abs((Math.PI * s) / (SIGMA_SB * T ** 4) - 1) < 1e-3);
+  });
+  test('ұзын толқындарда Планк формуласы Рэлей — Джинс формуласына көшеді', () => {
+    assert.ok(Math.abs(planck(1e-3, 5800) / rayleighJeans(1e-3, 5800) - 1) < 0.002);
+    assert.ok(planck(200e-9, 5800) < rayleighJeans(200e-9, 5800) / 1000);
+  });
+});
+
+describe('Бор моделі', () => {
+  test('Бальмер сериясы: 3→2 — 656 нм, 4→2 — 486 нм; Лайман 2→1 — 121,5 нм', () => {
+    assert.ok(Math.abs(bohrTransition(3, 2).lam - 656.1) < 0.1 && Math.abs(bohrTransition(4, 2).lam - 486.0) < 0.1);
+    assert.ok(Math.abs(bohrTransition(2, 1).lam - 121.5) < 0.1);
+    assert.equal(bohrTransition(2, 4).emit, false);
+  });
+  test('Eₙ ∝ 1/n², rₙ ∝ n², иондану энергиясы 13,6 эВ', () => {
+    assert.ok(Math.abs(bohrE(1) + 13.606) < 1e-3 && Math.abs(bohrE(3) * 9 - bohrE(1)) < 1e-12 && Math.abs(bohrR(2) / bohrR(1) - 4) < 1e-12);
+  });
+});

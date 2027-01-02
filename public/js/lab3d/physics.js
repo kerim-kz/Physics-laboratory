@@ -421,3 +421,41 @@ export function venturi({ v1, ratio, rho = 1000, g = G_EARTH }) {
 }
 // Жұқа профиль теориясы: C_L = 2π α (кіші бұрыштарда, ағын үзілмейді), F = C_L ρ v² S / 2.
 export const thinWingLift = ({ v, alpha, S, rho = 1.2 }) => 2 * Math.PI * alpha * 0.5 * rho * v * v * S;
+
+// ================= 9-топ =================
+// АСТ: [−1; 1] аралығындағы кернеуді n разрядты кодқа айналдыру (N = 2ⁿ деңгей, шеткі деңгейлер ±1)
+export function adcQuantize(v, n) {
+  const N = 2 ** n, lv = Math.max(0, Math.min(N - 1, Math.round(((v + 1) / 2) * (N - 1))));
+  return { level: lv, q: (lv / (N - 1)) * 2 - 1, code: lv.toString(2).padStart(n, '0') };
+}
+// Дискреттелген синусоидадан көрінетін жиілік (алиасинг): f_көр = |f − f_д·round(f/f_д)|
+export const aliasFreq = (f, fs) => Math.abs(f - fs * Math.round(f / fs));
+// Адиабаталық (Пуассон) және изотермалық процестер: r = V₁/V
+export function gasCompress({ r, p0 = 101.3e3, T0 = 293, gamma = 1.4, adiabatic = true }) {
+  if (!adiabatic) return { p: p0 * r, T: T0 };
+  return { p: p0 * r ** gamma, T: T0 * r ** (gamma - 1) };
+}
+// Масса ақауы мен байланыс энергиясы (атомдық массалар бойынша, электрондар ¹H-тің массасында ескеріледі)
+export const M_H1 = 1.007825, M_N = 1.008665, U_MEV = 931.494;
+export function bindingEnergy({ Z, A, M }) {
+  const dm = Z * M_H1 + (A - Z) * M_N - M, E = dm * U_MEV;
+  return { dm, E, e: E / A };
+}
+// Жартылай эмпирикалық (Вайцзеккер) формула, тұрақты ядролар үшін Z(A) жуықтауымен
+export function semfPerNucleon(A) {
+  const Z = Math.round(A / (1.98 + 0.0155 * A ** (2 / 3)));
+  const B = 15.75 * A - 17.8 * A ** (2 / 3) - (0.711 * Z * (Z - 1)) / A ** (1 / 3) - (23.7 * (A - 2 * Z) ** 2) / A;
+  return Math.max(0, B / A);
+}
+// Жылулық сәулелену
+export const H_PL = 6.62607e-34, C_L = 2.99792e8, K_B = 1.380649e-23, WIEN_B = 2.8978e-3, SIGMA_SB = 5.6704e-8;
+export const planck = (lam, T) => (2 * H_PL * C_L * C_L) / lam ** 5 / (Math.exp((H_PL * C_L) / (lam * K_B * T)) - 1); // Вт/(м²·ср·м)
+export const rayleighJeans = (lam, T) => (2 * C_L * K_B * T) / lam ** 4;
+// Сутек атомы (Бор моделі)
+export const bohrE = (n) => -13.6057 / (n * n); // эВ
+export const bohrR = (n) => 0.0529177 * n * n; // нм
+export const HC_EVNM = 1239.84;
+export function bohrTransition(a, b) {
+  const dE = bohrE(a) - bohrE(b); // > 0 — шығарылады, < 0 — жұтылады
+  return { dE, lam: dE === 0 ? Infinity : HC_EVNM / Math.abs(dE), emit: dE > 0 };
+}

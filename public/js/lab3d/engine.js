@@ -486,7 +486,7 @@ export async function createLab(host, o = {}) {
     view(name, v) { const b = el('button', 'btn ghost sm', name); b.type = 'button'; b.addEventListener('click', () => cam.fly({ ...v, target: typeof v.target === 'function' ? v.target() : v.target })); views.appendChild(b); },
     fly: (v) => cam.fly(v),
     play: () => setPlay(true), pause: () => setPlay(false),
-    reset() { clock.t = 0; setPlay(false); resets.forEach((f) => f()); charts.forEach((c) => c.clear()); refreshReadouts(); },
+    reset() { clock.t = 0; setPlay(false); charts.forEach((c) => c.clear()); resets.forEach((f) => f()); refreshReadouts(); }, // алдымен графиктер тазаланады: onReset қайта салған теориялық қисықтар сақталады
     get fps() { return fps; },
     ready() { loading.remove(); refreshReadouts(); },
   };
