@@ -223,6 +223,13 @@ export function makeChart(host, o) {
     push(i, x, y) { const s = series[i].pts; s.push([x, y]); if (s.length > (o.max || 1500)) s.splice(0, s.length - (o.max || 1500)); dirty = true; },
     set(i, pts) { series[i].pts = pts.slice(); dirty = true; },
     clear() { series.forEach((s) => (s.pts = [])); dirty = true; },
+    // тақырыпты, осьтерді және сериялар атауларын ауыстыру (бір сахнада бірнеше тәжірибе режимі болғанда)
+    config({ title, x, y, names } = {}) {
+      if (title !== undefined) { o.title = title; cap.textContent = title; }
+      if (x) o.x = x; if (y) o.y = y;
+      if (names) names.forEach((n, i) => { if (series[i] && n != null) series[i].name = n; });
+      series.forEach((s) => (s.pts = [])); dirty = true;
+    },
     draw,
   };
 }
@@ -376,18 +383,20 @@ export async function createLab(host, o = {}) {
     return P;
   }
   const setP = (k, v) => { P[k] = v; const i = inputs[k]; if (!i) return; if (i.inp.type === 'checkbox') i.inp.checked = !!v; else i.inp.value = v; i.show && i.show(); };
-  let readDefs = [], readEls = [], readFn = null, readT = 0;
+  let readDefs = [], readEls = [], readLbls = [], readFn = null, readT = 0;
   function readouts(defs, fn) {
     readDefs = defs; readFn = fn;
     side.appendChild(el('h2', '', 'Өлшеулер'));
     const box = el('div', 'readouts l3-readouts'); box.setAttribute('aria-live', 'polite');
-    readEls = defs.map((d) => { const r = el('div', 'readout'), v = el('b', 'mono'); r.append(el('span', '', d.label), v); box.appendChild(r); return v; });
+    readLbls = [];
+    readEls = defs.map((d) => { const r = el('div', 'readout'), v = el('b', 'mono'), l = el('span', '', d.label); r.append(l, v); box.appendChild(r); readLbls.push(l); return v; });
     side.appendChild(box);
   }
   function refreshReadouts() {
     if (!readFn) return;
     const v = readFn();
-    readDefs.forEach((d, i) => { const x = v[d.key]; readEls[i].classList.toggle('l3-text', typeof x === 'string'); readEls[i].textContent = typeof x === 'string' ? x : fmt(x, d.digits ?? 2) + (d.unit && x !== null && x !== undefined ? ' ' + d.unit : ''); });
+    // мән [атауы, мәні] түрінде берілсе, жолдың атауы да жаңарады
+    readDefs.forEach((d, i) => { let x = v[d.key]; if (Array.isArray(x)) { if (readLbls[i].textContent !== x[0]) readLbls[i].textContent = x[0]; x = x[1]; } readEls[i].classList.toggle('l3-text', typeof x === 'string'); readEls[i].textContent = typeof x === 'string' ? x : fmt(x, d.digits ?? 2) + (d.unit && x !== null && x !== undefined ? ' ' + d.unit : ''); });
   }
   const charts = [];
   function chart(opts) { const c = makeChart(chartsBox, opts); charts.push(c); return c; }

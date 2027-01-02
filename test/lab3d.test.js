@@ -506,3 +506,64 @@ describe('дифракциялық тор', () => {
     assert.equal(grating({ d: 2e-6, lam: 500e-9, L: 1 }).kmax, 3);
   });
 });
+
+// ================= 8-топ =================
+import { rollAccel, acPower, rlc, poleField, venturi, thinWingLift } from '../public/js/lab3d/physics.js';
+
+describe('науадағы шар', () => {
+  test('a = (5/7) g sin α; h = 12 см, l = 1,2 м, s = 0,9 м — t = 1,603 с', () => {
+    const a = rollAccel(0.1);
+    assert.ok(Math.abs(a - (5 / 7) * 9.81 * 0.1) < 1e-12);
+    assert.ok(Math.abs(Math.sqrt((2 * 0.9) / a) - 1.603) < 1e-3);
+  });
+});
+
+describe('айнымалы ток қуаты', () => {
+  test('p = ui-дің бір периодтағы орташасы P = UI cos φ; φ = ±90° — P = 0', () => {
+    for (const phi of [0, Math.PI / 6, -Math.PI / 3, Math.PI / 2]) {
+      let s = 0; const n = 20000; for (let k = 0; k < n; k++) s += acPower({ U: 220, I: 2, phi, t: (0.02 * k) / n }).p;
+      assert.ok(Math.abs(s / n - 440 * Math.cos(phi)) < 1e-6, `φ = ${phi}`);
+    }
+    const c = acPower({ U: 220, I: 2, phi: Math.PI / 6 });
+    assert.ok(Math.abs(c.P ** 2 + c.Q ** 2 - c.S ** 2) < 1e-6);
+  });
+});
+
+describe('кернеулер резонансы', () => {
+  test('ν₀ = 1/(2π√LC), резонанста Z = R және U_L = Q·U', () => {
+    const p = { U: 10, R: 10, L: 0.2, C: 20e-6 }, nu0 = rlc({ ...p, nu: 80 }).nu0;
+    assert.ok(Math.abs(nu0 - 79.577) < 1e-3);
+    const r = rlc({ ...p, nu: nu0 });
+    assert.ok(Math.abs(r.Z - 10) < 1e-9 && Math.abs(r.UL - r.Q * 10) < 1e-9 && Math.abs(r.phi) < 1e-9);
+  });
+  test('ток резонанста ең үлкен', () => {
+    const p = { U: 10, R: 10, L: 0.2, C: 20e-6 }, nu0 = rlc({ ...p, nu: 1 }).nu0, I0 = rlc({ ...p, nu: nu0 }).I;
+    for (const nu of [20, 60, 79, 81, 100, 300]) assert.ok(rlc({ ...p, nu }).I < I0);
+  });
+});
+
+describe('тұрақты магнит', () => {
+  test('жолақ магниттің осінде өріс N-нен сыртқа, бүйірінде S-ке қарай (N → S бағытына қарсы)', () => {
+    const poles = [{ x: 0.05, y: 0, z: 0, q: 1 }, { x: -0.05, y: 0, z: 0, q: -1 }];
+    assert.ok(poleField(poles, 0.12, 0, 0)[0] > 0 && poleField(poles, -0.12, 0, 0)[0] > 0);
+    assert.ok(poleField(poles, 0, 0, 0.06)[0] < 0);
+  });
+  test('алыста өріс диполь сияқты 1/r³ кемиді', () => {
+    const poles = [{ x: 0.005, y: 0, z: 0, q: 1 }, { x: -0.005, y: 0, z: 0, q: -1 }];
+    const b1 = poleField(poles, 1, 0, 0, 0)[0], b2 = poleField(poles, 2, 0, 0, 0)[0];
+    assert.ok(Math.abs(b1 / b2 - 8) < 0.01);
+  });
+});
+
+describe('Бернулли теңдеуі', () => {
+  test('S₁v₁ = S₂v₂, Δh = v₁²((S₁/S₂)² − 1)/(2g)', () => {
+    const c = venturi({ v1: 0.6, ratio: 2.5 });
+    assert.ok(Math.abs(c.v2 - 1.5) < 1e-12 && Math.abs(c.dp - 945) < 1e-9);
+    assert.ok(Math.abs(c.dh - (0.36 * (6.25 - 1)) / (2 * 9.81)) < 1e-12);
+  });
+  test('жұқа профиль: F = 2πα·ρv²S/2, F ∝ v²', () => {
+    const F = thinWingLift({ v: 12, alpha: (6 * Math.PI) / 180, S: 0.032 });
+    assert.ok(Math.abs(F - 1.8196) < 1e-3);
+    assert.ok(Math.abs(thinWingLift({ v: 24, alpha: 0.1, S: 0.03 }) / thinWingLift({ v: 12, alpha: 0.1, S: 0.03 }) - 4) < 1e-12);
+  });
+});
