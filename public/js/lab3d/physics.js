@@ -983,3 +983,40 @@ export function powerLine(PMW, UkV, Lkm, rho = 0.03) {
   const P = PMW * 1e6, U = UkV * 1e3, I = P / U, R = rho * Lkm, dP = Math.min(P, I * I * R);
   return { I, R, dP, pct: (dP / P) * 100 };
 }
+// Поршенді сорғы: атмосфералық қысым суды ең көбі h_max = p₀/(ρg) биіктікке көтере алады; поршень астындағы қысым p = p₀ − ρgh.
+export const pumpHmax = (p0 = 101325, rho = 1000, g = 9.81) => p0 / (rho * g);
+// Кварктар: [белгі, заряд (e), бариондық сан, тосындық].
+export const QUARKS = { u: ['u', 2 / 3, 1 / 3, 0], d: ['d', -1 / 3, 1 / 3, 0], s: ['s', -1 / 3, 1 / 3, -1], au: ['ū', -2 / 3, -1 / 3, 0], ad: ['d̄', 1 / 3, -1 / 3, 0], as: ['s̄', 1 / 3, -1 / 3, 1] };
+export function hadron(ks) {
+  const q = ks.reduce((s, k) => s + QUARKS[k][1], 0), b = ks.reduce((s, k) => s + QUARKS[k][2], 0), S = ks.reduce((s, k) => s + QUARKS[k][3], 0), anti = ks.filter((k) => k[0] === 'a').length;
+  const kind = ks.length === 3 && anti === 0 ? 'барион (qqq)' : ks.length === 2 && anti === 1 ? 'мезон (qq̄)' : ks.length === 3 && anti === 3 ? 'антибарион (q̄q̄q̄)' : 'табиғатта бос күйде кездеспейді';
+  return { q: Math.round(q * 3) / 3, b: Math.round(b * 3) / 3, S, kind, key: ks.slice().sort().join(',') };
+}
+// Зарядталған бөлшектің магнит өрісіндегі шеңбер радиусы (релятивистік): pc = √(E_k² + 2E_k·mc²), R = p/(|q|B).
+export const PART = { a: { mc2: 3727.379, Z: 2 }, b: { mc2: 0.51099895, Z: -1 } };
+export function gyroRadius(kind, EkMeV, B) { const p = PART[kind], pc = Math.sqrt(EkMeV * EkMeV + 2 * EkMeV * p.mc2); return (pc * 1e6) / (299792458 * Math.abs(p.Z) * B); }
+// Тербелмелі контур: f₀ = 1/(2π√(LC)); резонанстық қисық (тізбекті RLC) A = 1/√(1 + Q²(f/f₀ − f₀/f)²).
+export const lcC = (f, L) => 1 / ((2 * Math.PI * f) ** 2 * L);
+export const resonanceAmp = (f, f0, Q) => 1 / Math.sqrt(1 + Q * Q * (f / f0 - f0 / f) ** 2);
+// Айнымалы ток тізбегіндегі бір элемент: X_R = R, X_L = ωL, X_C = 1/(ωC); φ — кернеудің токтан озуы.
+export function reactance(el, f, { R = 50, L = 0.2, C = 50e-6 } = {}) { const w = 2 * Math.PI * f; return el === 'R' ? { X: R, phi: 0 } : el === 'L' ? { X: w * L, phi: Math.PI / 2 } : { X: 1 / (w * C), phi: -Math.PI / 2 }; }
+// Ядролық реактордың сапалық моделі (2D нұсқамен бірдей): k = 1,06 − 0,12·h/100 − 0,0004·max(0, T − 300) (температуралық теріс кері байланыс);
+// dN/dt = 6(k − 1)N (кешіккен нейтрондар ескерілген баяу уақыт шкаласы), T: жылу бөлу 0,08N, салқындату (T − 280)·0,45 (су айналса) не 0,03.
+export const reactorK = (rod, T, scram = false) => 1.06 - 0.12 * (scram ? 100 : rod) / 100 - 0.0004 * Math.max(0, T - 300);
+export function reactorStep(S, rod, cool, dt) {
+  const k = reactorK(rod, S.T, S.scram);
+  S.N = Math.max(0.01, S.N * Math.exp((k - 1) * dt * 6));
+  S.T += (S.N * 0.08 - (S.T - 280) * (cool ? 0.45 : 0.03)) * dt * 1.2;
+  if (S.N > 120 && !S.scram) S.scram = true;
+  return k;
+}
+// Сырғанаусыз домалайтын дөңгелектің шетіндегі нүкте: θ = s/R. Жолға қатысты: x = s − R sin θ, y = R − R cos θ (циклоида),
+// жылдамдығы 2v·|sin(θ/2)|; көлікке қатысты — радиусы R шеңбер, жылдамдығы v.
+export function rimPoint(s, R, v, frame = 'ground') {
+  const th = s / R;
+  return frame === 'ground' ? { x: s - R * Math.sin(th), y: R - R * Math.cos(th), vx: v * (1 - Math.cos(th)), vy: v * Math.sin(th), speed: 2 * v * Math.abs(Math.sin(th / 2)) }
+    : { x: -R * Math.sin(th), y: -R * Math.cos(th), vx: -v * Math.cos(th), vy: v * Math.sin(th), speed: v };
+}
+// Релятивистік динамика: γ = 1 + E_k/(mc²), β = √(1 − 1/γ²), pc = √((E_k + mc²)² − (mc²)²); Ньютон бойынша β = √(2E_k/(mc²)).
+export const RELP = { e: ['Электрон', 0.51099895], p: ['Протон', 938.272] };
+export function relKin(EkMeV, mc2) { const g = 1 + EkMeV / mc2; return { g, b: Math.sqrt(1 - 1 / (g * g)), bn: Math.sqrt((2 * EkMeV) / mc2), pc: Math.sqrt((EkMeV + mc2) ** 2 - mc2 * mc2), E: EkMeV + mc2 }; }

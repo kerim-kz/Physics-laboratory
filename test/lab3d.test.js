@@ -1297,3 +1297,34 @@ describe('3D: 25-топ (параллель токтар, фазалық ауы�
     const a = powerLine(300, 220, 400), b = powerLine(300, 440, 400); assert.ok(Math.abs(a.dP - 22.31e6) < 0.01e6); assert.ok(Math.abs(a.dP / b.dP - 4) < 1e-9);
   });
 });
+
+import { pumpHmax, QUARKS, hadron, gyroRadius, lcC, resonanceAmp, reactance, reactorK, reactorStep, rimPoint, RELP, relKin } from '../public/js/lab3d/physics.js';
+describe('3D: 26-топ (сорғы, кварктар, сәулелер, радио, реактивті кедергі, реактор, санақ жүйесі, релятивистік динамика)', () => {
+  test('сорғы: h_max = p₀/(ρg) ≈ 10,3 м', () => { assert.ok(Math.abs(pumpHmax() - 10.329) < 0.01); });
+  test('кварктар: протон uud (+1, B = 1), нейтрон udd (0), π⁺ = ud̄ (+1, B = 0), Ω⁻ = sss (S = −3)', () => {
+    const p = hadron(['u', 'u', 'd']), n = hadron(['u', 'd', 'd']), pi = hadron(['u', 'ad']), om = hadron(['s', 's', 's']);
+    assert.equal(p.q, 1); assert.equal(p.b, 1); assert.equal(n.q, 0); assert.equal(pi.q, 1); assert.equal(pi.b, 0); assert.equal(pi.kind, 'мезон (qq̄)'); assert.equal(om.q, -1); assert.equal(om.S, -3); assert.equal(Object.keys(QUARKS).length, 6);
+  });
+  test('магнит өрісіндегі радиус: α 4,78 МэВ, 1 Тл → 0,315 м; β 1 МэВ → 4,74 мм', () => {
+    assert.ok(Math.abs(gyroRadius('a', 4.78, 1) - 0.315) < 0.002); assert.ok(Math.abs(gyroRadius('b', 1, 1) - 4.74e-3) < 0.02e-3);
+  });
+  test('радио: L = 200 мкГн, 600 кГц → C ≈ 352 пФ; резонанста A = 1', () => {
+    assert.ok(Math.abs(lcC(6e5, 200e-6) * 1e12 - 351.8) < 0.5); assert.equal(resonanceAmp(600, 600, 30), 1); assert.ok(resonanceAmp(900, 600, 30) < 0.05);
+  });
+  test('реактивті кедергі: X_L = ωL, X_C = 1/(ωC), фазалар ±π/2', () => {
+    assert.ok(Math.abs(reactance('L', 50, { L: 0.2 }).X - 62.83) < 0.01); assert.ok(Math.abs(reactance('C', 50, { C: 50e-6 }).X - 63.66) < 0.01); assert.equal(reactance('R', 50, { R: 50 }).X, 50);
+    assert.equal(reactance('L', 50).phi, Math.PI / 2); assert.equal(reactance('C', 50).phi, -Math.PI / 2);
+  });
+  test('реактор: h = 50 % → k = 1 (тұрақты); k > 1 — қуат өседі; АҚ → k < 1', () => {
+    assert.ok(Math.abs(reactorK(50, 300) - 1) < 1e-12); const S = { N: 50, T: 300, scram: false }; for (let i = 0; i < 100; i++) reactorStep(S, 50, true, 0.05); assert.ok(Math.abs(S.N - 50) < 0.5);
+    const S2 = { N: 50, T: 300, scram: false }; for (let i = 0; i < 100; i++) reactorStep(S2, 40, true, 0.05); assert.ok(S2.N > 60); assert.ok(reactorK(0, 300, true) < 1);
+  });
+  test('дөңгелек: жолға қатысты нүкте жерде тоқтайды, жоғарыда 2v; көлікке қатысты — v', () => {
+    const R = 0.3, v = 3; assert.ok(rimPoint(0, R, v).speed < 1e-12); assert.ok(Math.abs(rimPoint(Math.PI * R, R, v).speed - 2 * v) < 1e-12); assert.equal(rimPoint(1, R, v, 'car').speed, v);
+    const p = rimPoint(2 * Math.PI * R, R, v); assert.ok(Math.abs(p.x - 2 * Math.PI * R) < 1e-12 && Math.abs(p.y) < 1e-12);
+  });
+  test('релятивистік: E_k = mc² → γ = 2, β = √3/2; E² = (pc)² + (mc²)²', () => {
+    const e = relKin(RELP.e[1], RELP.e[1]); assert.ok(Math.abs(e.g - 2) < 1e-12 && Math.abs(e.b - Math.sqrt(3) / 2) < 1e-12);
+    const p = relKin(1000, RELP.p[1]); assert.ok(Math.abs(p.E ** 2 - p.pc ** 2 - RELP.p[1] ** 2) < 1e-6); assert.ok(relKin(1e4, RELP.e[1]).b < 1);
+  });
+});
