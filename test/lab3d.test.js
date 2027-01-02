@@ -727,3 +727,51 @@ describe('Максвелл үлестірімі', () => {
     assert.ok(Math.abs(s - 1) < 1e-4 && Math.abs(m - Math.sqrt(8 / Math.PI)) < 1e-4 && Math.abs(meanSpeed(300, 0.028 / 6.02214e23) - 476.3) < 0.5);
   });
 });
+
+// ================= 12-топ =================
+import { torsionBalance, gFromTorsion, horizonCoords, upperCulmination, cellBattery, polygonProps, cepheidM, distanceFromModulus } from '../public/js/lab3d/physics.js';
+
+describe('Кавендиш таразысы', () => {
+  test('M = 1,5 кг, r = 4,5 см: F = 0,742 нН, θ = 3,71 мрад, T = 6,41 мин; тепе-теңдіктен G қайта шығады', () => {
+    const b = torsionBalance({ M: 1.5, r: 0.045 });
+    assert.ok(Math.abs(b.F * 1e9 - 0.7416) < 1e-3 && Math.abs(b.theta * 1e3 - 3.708) < 1e-3 && Math.abs(b.T / 60 - 6.413) < 1e-3);
+    assert.ok(Math.abs(gFromTorsion({ theta: b.theta, r: 0.045, M: 1.5 }) - 6.674e-11) < 1e-15);
+  });
+});
+
+describe('аспан сферасы', () => {
+  test('Астана (51,2°), Вега (δ = 38,8°): кульминацияда h = 77,6°, t = 45° кезінде h = 56,5°', () => {
+    assert.ok(Math.abs(horizonCoords(51.2, 38.8, 0).h - 77.6) < 1e-9 && Math.abs(upperCulmination(51.2, 38.8) - 77.6) < 1e-9);
+    assert.ok(Math.abs(horizonCoords(51.2, 38.8, 45).h - 56.475) < 0.001);
+  });
+  test('экватордағы шырақ шығыстан шығады (t = −90°: h = 0, A = 270°), полюс биіктігі = φ', () => {
+    const q = horizonCoords(43.2, 0, -90); assert.ok(Math.abs(q.h) < 1e-9 && Math.abs(q.A - 270) < 1e-9);
+    assert.ok(Math.abs(horizonCoords(43.2, 90, 123).h - 43.2) < 1e-9);
+  });
+});
+
+describe('гальваникалық элемент', () => {
+  test('ЭҚК-тер қосылады; жарықдиод қосулы кезде U = E − Ir', () => {
+    const a = cellBattery({ E1: 0.95, n: 4, r1: 2000 }), b = cellBattery({ E1: 0.95, n: 4, r1: 2000, led: true });
+    assert.ok(Math.abs(a.E - 3.8) < 1e-12 && a.U === a.E && Math.abs(b.U - (b.E - b.I * b.R)) < 1e-12 && b.I > 0);
+    assert.equal(cellBattery({ E1: 0.95, n: 1, r1: 2000, led: true }).I, 0); // 0,95 В < 1,8 В
+  });
+});
+
+describe('жазық фигураның массалар центрі', () => {
+  test('тіктөртбұрыш 2×1: центр (1; 0,5), J = A(a² + b²)/12', () => {
+    const q = polygonProps([[0, 0], [2, 0], [2, 1], [0, 1]]); assert.ok(q.A === 2 && q.cx === 1 && q.cy === 0.5 && Math.abs(q.Jc - (2 * 5) / 12) < 1e-12);
+  });
+  test('Г тәрізді пластина: екі тіктөртбұрыштың массалар центрлерінің орташасымен сәйкес', () => {
+    const q = polygonProps([[0, 0], [60, 0], [60, 120], [140, 120], [140, 170], [0, 170]]);
+    const a1 = 60 * 120, a2 = 140 * 50, cx = (a1 * 30 + a2 * 70) / (a1 + a2), cy = (a1 * 60 + a2 * 145) / (a1 + a2);
+    assert.ok(Math.abs(q.cx - cx) < 1e-9 && Math.abs(q.cy - cy) < 1e-9);
+  });
+});
+
+describe('цефеидалар', () => {
+  test('P = 10 тәулік: M = −4,05; m̄ = 7,46 болса r = 2000 пк', () => {
+    const M = cepheidM(10); assert.ok(Math.abs(M + 4.05) < 1e-12 && Math.abs(distanceFromModulus(M + 5 * Math.log10(2000) - 5, M) - 2000) < 1e-6);
+    assert.ok(cepheidM(30) < cepheidM(10)); // ұзақ периодты цефеида жарығырақ
+  });
+});
