@@ -806,3 +806,56 @@ export function lensSystem(d1, F1, F2, L) {
   const b = thinLens(F2, d2);
   return { f1: a.f, G1: a.G, d2, f2: b.inf ? Infinity : b.f, G2: b.inf ? Infinity : b.G, G: b.inf ? Infinity : a.G * b.G };
 }
+// Ленц ережесі (NdFeB магнит 14×14×100 мм, алюминий сақина a = 2 см; иінтірек I_b = 7,7·10⁻⁵ кг·м², тірек үйкелісі — болжам): магнит — ұштарында ±q полюстері бар жолақ (B-ағынның үздіксіздігі үшін магнит ішіндегі μ₀M ағыны қосылады).
+// Сақина (радиусы a) арқылы ағын Φ(z), z — магнит центрінің сақинадан қашықтығы (магнит осі — сақина осі).
+// ℰ = −dΦ/dt; I = ℰ/R; сақинаға күш F = (∂Φ/∂z)²(ż − ẋ)/R — салыстырмалы қозғалысқа қарсы.
+export const LENZ = { a: 0.02, R: 5.7e-4, muq: 2.35e-4, Lm: 0.1, arm: 0.12, Ib: 7.7e-5, c: 2.6e-5 }; // NdFeB: μ₀q = B_r·A ≈ 1,2 Тл·(14 мм)²
+export function lenzFlux(z, pole = 1, { a, muq, Lm } = LENZ) {
+  const xN = z - (pole * Lm) / 2, xS = z + (pole * Lm) / 2; // pole = 1: N сақинаға қараған
+  const ph = (x0, q) => -Math.sign(x0) * (q / 2) * (1 - Math.abs(x0) / Math.hypot(x0, a));
+  let F = ph(xN, muq) + ph(xS, -muq);
+  if (Math.min(xN, xS) < 0 && Math.max(xN, xS) > 0) F += muq * Math.sign(xN - xS);
+  return F;
+}
+export function lenzForce(z, zdot, xdot, pole, solid = true) {
+  if (!solid) return { dPhi: 0, I: 0, F: 0, emf: 0 };
+  const h = 1e-5, dPhi = (lenzFlux(z + h, pole) - lenzFlux(z - h, pole)) / (2 * h), emf = -dPhi * (zdot - xdot), I = emf / LENZ.R;
+  return { dPhi, emf, I, F: -I * dPhi };
+}
+// Арнайы салыстырмалылық: Лоренц факторы γ = 1/√(1 − β²), β = v/c.
+export function lorentzGamma(b) { return 1 / Math.sqrt(1 - b * b); }
+// Жарық қысымы: p = I(1 + ρ)/c. Лебедев бұралмалы таразысы (модель): қанатша ауданы S = 20 мм², иіні r = 9 мм,
+// жіптің бұралу қатаңдығы κ = 5·10⁻¹¹ Н·м/рад, инерция моменті J = 8,1·10⁻¹¹ кг·м², қалдық газдың өшуі τ_ө = 20 с (болжамдар).
+export const LEBEDEV = { S: 2e-5, r: 0.009, kappa: 5e-11, J: 8.1e-11, tauD: 20, D: 0.5 };
+export function lightPressure(I, rho) { return (I * (1 + rho)) / 299792458; }
+export function lebedevStep(S, I, rho, dt, q = LEBEDEV) { const tq = lightPressure(I, rho) * q.S * q.r; S.w += ((tq - q.kappa * S.th - (2 * q.J * S.w) / q.tauD) / q.J) * dt; S.th += S.w * dt; return S; }
+// Физо әдісі: тісті дөңгелек (N тіс, тіс ені = саңылау ені). Жарық саңылаудан өтіп, 2L жол жүреді; осы уақытта дөңгелек
+// Δ = 2L·N·ν/c «тіс периодына» бұрылады. Қайтқан жарықтың өтетін үлесі (жіңішке шоқ, уақыт бойынша орташа): 1 − 2·|Δ − round(Δ)|.
+// Бірінші қараңғылану: Δ = 1/2 → ν₁ = c/(4LN).
+export function fizeau(nu, N, L, c = 299792458) { const d = (2 * L * N * nu) / c; return { d, I: 1 - 2 * Math.abs(d - Math.round(d)), nu1: c / (4 * L * N), t: (2 * L) / c }; }
+// Бөлшектің біртекті магнит өрісіндегі шеңбер бойымен қозғалысы (v ⊥ B): R = mv/(|q|B), T = 2πm/(|q|B), F = |q|vB.
+export function larmor(m, q, v, B) { const aq = Math.abs(q); return { R: (m * v) / (aq * B), T: (2 * Math.PI * m) / (aq * B), F: aq * v * B, w: (aq * B) / m }; }
+// Магнит өрісі (тақта жазықтығы y = 0): түзу тік ток (бойымен +y), соленоид (осі x, N орам, ұзындығы L, радиусы a —
+// орамдар сақиналар жиынтығымен, Био–Савар заңымен сандық интегралданады), жолақ магнит (полюстер ±q, N полюсі +x).
+const MU = 4e-7 * Math.PI;
+export function bWire(I, x, z) { const r2 = x * x + z * z + 1e-8, k = (MU * I) / (2 * Math.PI * r2); return [k * z, 0, -k * x]; }
+export function bLoop(I, a, x0, px, py, pz, n = 36) {
+  let bx = 0, by = 0, bz = 0; const dph = (2 * Math.PI) / n;
+  for (let i = 0; i < n; i++) {
+    const ph = (i + 0.5) * dph, c = Math.cos(ph), s = Math.sin(ph), ly = a * c, lz = a * s, dly = -a * s * dph, dlz = a * c * dph;
+    const rx = px - x0, ry = py - ly, rz = pz - lz, r3 = Math.pow(rx * rx + ry * ry + rz * rz + 1e-10, 1.5);
+    bx += (dly * rz - dlz * ry) / r3; by += (dlz * rx) / r3; bz += (-dly * rx) / r3;
+  }
+  const k = (MU * I) / (4 * Math.PI); return [k * bx, k * by, k * bz];
+}
+export function bSolenoid(I, N, L, a, px, py, pz, rings = 24) {
+  let b = [0, 0, 0]; for (let j = 0; j < rings; j++) { const x0 = -L / 2 + ((j + 0.5) * L) / rings, f = bLoop((I * N) / rings, a, x0, px, py, pz); b = [b[0] + f[0], b[1] + f[1], b[2] + f[2]]; }
+  return b;
+}
+export function bSolenoidAxis(I, N, L, a, x) { const n = N / L, c1 = (x + L / 2) / Math.hypot(x + L / 2, a), c2 = (x - L / 2) / Math.hypot(x - L / 2, a); return (MU * n * I * (c1 - c2)) / 2; }
+export function bMagnet(muq, Lm, px, py, pz) {
+  const f = (x0, s) => { const rx = px - x0, r3 = Math.pow(rx * rx + py * py + pz * pz + 1e-8, 1.5); return [(s * rx) / r3, (s * py) / r3, (s * pz) / r3]; };
+  const a = f(Lm / 2, 1), b = f(-Lm / 2, -1), k = muq / (4 * Math.PI); return [k * (a[0] + b[0]), k * (a[1] + b[1]), k * (a[2] + b[2])];
+}
+// Масс-спектрометр: жылдамдық сүзгісі v = E/B; ион радиусы r = mv/(qB) (m — а.м.б., q = +e).
+export function massSpec(A1, A2, E, B, q = 1.602176634e-19, u = 1.66053907e-27) { const v = E / B; return { v, r1: (A1 * u * v) / (q * B), r2: (A2 * u * v) / (q * B) }; }
