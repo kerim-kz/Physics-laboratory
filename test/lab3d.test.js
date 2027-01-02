@@ -1194,3 +1194,35 @@ describe('масс-спектрометр', () => {
     const q = massSpec(20, 22, 2e4, 0.1); assert.ok(Math.abs(q.v - 2e5) < 1e-9 && Math.abs(q.r2 / q.r1 - 1.1) < 1e-12 && Math.abs(q.r1 - 0.41457) < 1e-4);
   });
 });
+
+// ================= 23-топ =================
+import { maxwellF, maxwellSpeeds, uam, fullCircuit as fullCircuit23, gasCollide as gasCollide23 } from '../public/js/lab3d/physics.js';
+import { Vector3 as V23 } from 'three';
+
+describe('ток көзінің пайдалы қуаты', () => {
+  test('P = ε²R/(R + r)² ең үлкен мәні R = r кезде: ε²/(4r), η = 50 %', () => {
+    let best = 0, Rb = 0; for (let R = 0.05; R <= 20; R += 0.05) { const c = fullCircuit23({ E: 6, r: 2, R }); if (c.Pout > best) { best = c.Pout; Rb = R; } }
+    assert.ok(Math.abs(Rb - 2) < 0.06 && Math.abs(best - 4.5) < 1e-3 && Math.abs(fullCircuit23({ E: 6, r: 2, R: 2 }).eta - 0.5) < 1e-12);
+  });
+});
+describe('Максвелл таралуы', () => {
+  test('∫f dv = 1; v_ы < ⟨v⟩ < v_кв; азот 300 К: v_кв = 517 м/с; f(v) шыңы v_ы-да', () => {
+    const M = 0.028, T = 300, s = maxwellSpeeds(T, M); let I0 = 0, I1 = 0; for (let v = 0.5; v < 4000; v += 1) { I0 += maxwellF(v, T, M); I1 += v * maxwellF(v, T, M); }
+    assert.ok(Math.abs(I0 - 1) < 1e-4 && Math.abs(I1 - s.vav) < 0.5 && s.vp < s.vav && s.vav < s.vrms && Math.abs(s.vrms - 516.8) < 0.5);
+    assert.ok(maxwellF(s.vp, T, M) > maxwellF(s.vp * 0.98, T, M) && maxwellF(s.vp, T, M) > maxwellF(s.vp * 1.02, T, M));
+  });
+  test('серпімді шарлар газы: бірдей жылдамдықтан бастап энергия сақталады, таралу жайылады', () => {
+    const p = []; let sd = 3; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 120; i++) { const d = new V23(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize().multiplyScalar(0.2); p.push({ x: new V23((i % 5) * 0.05 - 0.1, (Math.floor(i / 5) % 5) * 0.05 - 0.1, Math.floor(i / 25) * 0.05 - 0.1), v: d }); }
+    const E0 = p.reduce((a, q) => a + q.v.lengthSq(), 0);
+    for (let k = 0; k < 3000; k++) gasCollide23(p, 0.005, 0.008, [0.14, 0.14, 0.14], false);
+    const E1 = p.reduce((a, q) => a + q.v.lengthSq(), 0), sp = p.map((q) => q.v.length()), mean = sp.reduce((a, b) => a + b, 0) / sp.length, sd2 = Math.sqrt(sp.reduce((a, b) => a + (b - mean) ** 2, 0) / sp.length);
+    assert.ok(Math.abs(E1 - E0) / E0 < 1e-9 && sd2 / mean > 0.25); // Максвелл үшін σ/⟨v⟩ ≈ 0,42
+  });
+});
+describe('бірқалыпты үдемелі қозғалыс', () => {
+  test('x = x₀ + v₀t + at²/2; бұрылыспен жүрілген жол', () => {
+    const q = uam(0, 2, 1, 5.5); assert.ok(Math.abs(q.x - 26.125) < 1e-12 && Math.abs(q.v - 7.5) < 1e-12 && Math.abs(q.l - 26.125) < 1e-12);
+    const r = uam(0, 10, -3, 5.9); assert.ok(Math.abs(r.x - 6.785) < 1e-9 && Math.abs(r.l - (50 / 3 + (50 / 3 - 6.785))) < 1e-9);
+  });
+});
