@@ -1020,3 +1020,35 @@ export function rimPoint(s, R, v, frame = 'ground') {
 // Релятивистік динамика: γ = 1 + E_k/(mc²), β = √(1 − 1/γ²), pc = √((E_k + mc²)² − (mc²)²); Ньютон бойынша β = √(2E_k/(mc²)).
 export const RELP = { e: ['Электрон', 0.51099895], p: ['Протон', 938.272] };
 export function relKin(EkMeV, mc2) { const g = 1 + EkMeV / mc2; return { g, b: Math.sqrt(1 - 1 / (g * g)), bn: Math.sqrt((2 * EkMeV) / mc2), pc: Math.sqrt((EkMeV + mc2) ** 2 - mc2 * mc2), E: EkMeV + mc2 }; }
+// Қозғалыстың салыстырмалылығы: бір бағытта v_сал = v₂ − v₁, қарама-қарсы v_сал = v₁ + v₂; кездесу уақыты t = d₀/v_жақындау.
+export function relMotion(v1kmh, v2kmh, d0, dir) { const close = (dir === 'same' ? v2kmh - v1kmh : v1kmh + v2kmh) / 3.6; return { vrel: dir === 'same' ? Math.abs(v2kmh - v1kmh) : v1kmh + v2kmh, close, tm: close > 0 ? d0 / close : Infinity }; }
+// Еріксіз тербелістер (серіппенің ұшы A₀cos ωt заңымен тербеледі): x'' + 2βx' + ω₀²x = ω₀²A₀cos ωt.
+// Орныққан амплитуда A = A₀ω₀²/√((ω₀² − ω²)² + 4β²ω²).
+export function forcedAmp(A0, k, m, beta, f) { const w0s = k / m, w = 2 * Math.PI * f; return (A0 * w0s) / Math.sqrt((w0s - w * w) ** 2 + 4 * beta * beta * w * w); }
+// Бір ұшы жабық түтіктегі акустикалық резонанс: L + e = (2k − 1)λ/4, e ≈ 0,6r — ашық ұштың түзетуі; v = 331 + 0,6t (м/с).
+export const soundV = (T) => 331 + 0.6 * T;
+export function tubeRes(f, T, r = 0.015, n = 6) { const lam = soundV(T) / f, e = 0.6 * r; return { lam, e, L: Array.from({ length: n }, (_, k) => ((2 * k + 1) * lam) / 4 - e) }; }
+// Өткізгіш кедергісі R = ρl/S (ρ, Ом·мм²/м); реостат тізбегі: ток көзі 6 В, шам 6 Ом, I = U/(R_шам + R_р).
+export const RHO_W = { cu: ['Мыс', 0.017, 0xc06c3e], al: ['Алюминий', 0.028, 0xc3cad1], fe: ['Болат', 0.12, 0x7d858c], nichrome: ['Нихром', 1.1, 0x9a9a8e], const: ['Константан', 0.5, 0xb8a888] };
+export function rheoCircuit(mat, l, s, frac, U = 6, RL = 6) { const Rmax = (RHO_W[mat][1] * l) / s, Rr = Rmax * frac, I = U / (RL + Rr); return { Rmax, Rr, I, Ul: I * RL, Pl: I * I * RL }; }
+// Толқындар ваннасы: комплекс амплитуда A(x, z) = Σ e^{ikr}/√(r/r₀ + 1) (көздер) немесе e^{ikx} (жазық толқын);
+// лездік ығысу Re(A·e^{−iωt}), орташа интенсивтік |A|². Екі көз: максимумдар саны 2⌊d/λ⌋ + 1; саңылау: sin θ₁ = λ/d.
+export function rippleSources(mode, d, lam, wallX = -0.12, x1 = -0.22) {
+  if (mode === 'two') return [[x1, -d / 2], [x1, d / 2]];
+  const n = mode === 'huy' ? 7 : Math.max(3, Math.round(d / 0.006)); return Array.from({ length: n }, (_, i) => [wallX, -d / 2 + ((i + 0.5) * d) / n]);
+}
+export function rippleAmp(x, z, mode, d, lam, wallX = -0.12) {
+  const k = (2 * Math.PI) / lam; if (mode !== 'two' && x < wallX) return [Math.cos(k * x), Math.sin(k * x)];
+  const src = rippleSources(mode, d, lam, wallX); let re = 0, im = 0; const ph0 = mode === 'two' ? 0 : k * wallX;
+  for (const [sx, sz] of src) { const r = Math.hypot(x - sx, z - sz) + 0.0005, a = 1 / Math.sqrt(r / 0.03 + 1); re += a * Math.cos(k * r + ph0); im += a * Math.sin(k * r + ph0); }
+  const nrm = mode === 'two' ? 1.2 : Math.max(1, src.length * 0.35); return [re / nrm, im / nrm];
+}
+// Өзеннен өту: тұмсығы ағысқа қарсы α бұрышпен. vₓ = v₂ − v₁ sin α (ағыс бойымен), v_y = v₁ cos α; t = D/v_y, ығысу = vₓ t.
+export function riverCross(vb, vr, angDeg, D = 120) { const a = (angDeg * Math.PI) / 180, vx = vr - vb * Math.sin(a), vy = vb * Math.cos(a), t = D / vy; return { vx, vy, v: Math.hypot(vx, vy), t, drift: vx * t, path: Math.hypot(vx * t, D) }; }
+// Реактивті қозғалыс (M₀ = 100 т): жану жылдамдығы μ = m_отын/t_ж, тарту күші F = uμ; Циолковский: v = u ln(M₀/m) − g t (тік ұшу).
+export const ROCKET_M0 = 100;
+export function rocketMass(fuelPct, tb, t) { const mf = (ROCKET_M0 * fuelPct) / 100; return ROCKET_M0 - (mf / tb) * Math.min(t, tb); }
+export function rocketStep(S, u, fuelPct, tb, g, h) {
+  const mf = (ROCKET_M0 * fuelPct) / 100, mu = mf / tb, m = rocketMass(fuelPct, tb, S.t), F = S.t < tb ? u * mu * 1000 : 0, a = F / (m * 1000) - g;
+  S.v += a * h; if (S.h <= 0 && S.v < 0) S.v = 0; S.h = Math.max(0, S.h + S.v * h); S.t += h; return { m, F, a };
+}
