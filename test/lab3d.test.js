@@ -960,3 +960,109 @@ describe('Франк — Герц', () => {
     assert.ok(Math.abs((6.62607e-34 * 2.998e8) / (1.602e-19 * FH_E1) * 1e9 - 253) < 1);
   });
 });
+
+// ---------- 19-топ ----------
+import { fuelTemp, fuelNeed, fuseHeatStep, fusionRate, K_B_EV, galaxyV, G_KPC, galileoBall, gasPTheory, gasSigma, isobaricHeat } from '../public/js/lab3d/physics.js';
+
+describe('отынның жылуы', () => {
+  test('газ (q = 44 МДж/кг), η = 40 %, 1,5 кг су: 20 → 100 °C-қа 28,6 г; 9,2 г → 45,7 °C', () => {
+    assert.ok(Math.abs(fuelNeed(44e6, 0.4, 1.5) * 1000 - 28.636) < 0.01 && Math.abs(fuelTemp(44e6, 0.0092, 0.4, 1.5) - 45.70) < 0.01 && fuelTemp(44e6, 1, 0.4, 1.5) === 100);
+  });
+});
+
+describe('сақтандырғыш', () => {
+  test('I ≤ Iн — қызбайды; I = 2Iн — ≈ 0,31 с-та күйеді', () => {
+    let h = 0, t = 0; assert.equal(fuseHeatStep(0, 10, 16, 1), 0);
+    while (h <= 1) { h = fuseHeatStep(h, 32, 16, 0.001); t += 0.001; } assert.ok(Math.abs(t - 0.3125) < 0.002);
+  });
+});
+
+describe('термоядролық синтез', () => {
+  test('3/2·kT(150 млн К) = 19,4 кэВ; жиілік 150 млн К-де 3/с, T-мен өседі', () => {
+    assert.ok(Math.abs((1.5 * K_B_EV * 150e6) / 1000 - 19.39) < 0.01 && Math.abs(fusionRate(150) - 3) < 1e-12 && fusionRate(20) < 0.01 && fusionRate(200) > fusionRate(150));
+  });
+});
+
+describe('Галактиканың айналуы', () => {
+  test('r = 8 кпк: v ≈ 230 км/с (гало бар), ≈ 176 км/с (тек көрінетін зат); T = 2πr/v ≈ 214 млн жыл', () => {
+    const v = galaxyV(8); assert.ok(Math.abs(v.tot - 230) < 1 && Math.abs(v.vis - 176) < 1);
+    const T = (2 * Math.PI * 8 * 3.086e16) / v.tot / 3.156e13; assert.ok(Math.abs(T - 214) < 1.5);
+    assert.ok(galaxyV(30, false).tot < 0.5 * galaxyV(30, true).tot && G_KPC === 4.3e-6);
+  });
+});
+
+describe('Галилейдің салыстырмалылығы', () => {
+  test('ұшу уақыты T = 2v₀/g, биіктік h_max = v₀²/(2g) — u-ға тәуелсіз; арбаға қатысты жылдамдық тек тік', () => {
+    const v0 = 2.5, T = (2 * v0) / 9.81; for (const u of [0, 0.6, 1]) { const b = galileoBall(u, v0, T); assert.ok(Math.abs(b.y) < 1e-12 && Math.abs(b.xg - u * T) < 1e-12); assert.ok(Math.abs(galileoBall(u, v0, T / 2).y - (v0 * v0) / (2 * 9.81)) < 1e-12); }
+    const b = galileoBall(0.6, 2.5, 0); assert.ok(Math.abs(b.vg - Math.hypot(0.6, 2.5)) < 1e-12 && b.vc === 2.5);
+  });
+});
+
+describe('идеал газ (модель)', () => {
+  test('p ∝ NT/V: N = 100, T = 300, V = 1 → 1; T = 600, V = 0,5 → 4; σ ∝ √T', () => { assert.ok(gasPTheory(100, 300, 1) === 1 && gasPTheory(100, 600, 0.5) === 4 && Math.abs(gasSigma(1200) / gasSigma(300) - 2) < 1e-12); });
+});
+
+describe('изобаралық қыздыру', () => {
+  test('Q = 293 Дж, p = 120,94 кПа, V₀ = 2 л: A′ = 117,2 Дж, Δh = 9,69 см, T = 434,9 К; Q = ΔU + A′', () => {
+    const p = 101325 + (20 * 9.81) / 0.01, r = isobaricHeat(293, p, 0.002, 293);
+    assert.ok(Math.abs(r.A - 117.2) < 1e-9 && Math.abs(r.dU + r.A - 293) < 1e-9 && Math.abs((r.dV / 0.01) * 100 - 9.69) < 0.01 && Math.abs(r.T - 293 * (1 + r.dV / 0.002)) < 1e-9);
+  });
+});
+
+// ---------- 20-топ ----------
+import { gravF, gAtHeight, horizThrow, RODS, rodStep, radCanStep, hubble, humPsat, humDew, humWet, humAbs, huygensAngle, inclineEff, inertiaStep } from '../public/js/lab3d/physics.js';
+
+describe('бүкіләлемдік тартылыс', () => {
+  test('Жер–Ай: F ≈ 1,99·10²⁰ Н; r 2 есе → F/4; ХҒС биіктігінде (400 км) g ≈ 8,69 м/с²', () => {
+    const F = gravF(5.97e24, 7.35e22, 3.84e8); assert.ok(Math.abs(F / 1.985e20 - 1) < 0.01 && Math.abs(gravF(5.97e24, 7.35e22, 7.68e8) / F - 0.25) < 1e-12);
+    assert.ok(Math.abs(gAtHeight(0) - 9.816) < 0.01 && Math.abs(gAtHeight(400e3) - 8.69) < 0.01);
+  });
+});
+
+describe('горизонталь лақтыру', () => {
+  test('h = 1,03 м, v₀ = 2 м/с: t = 0,458 с, L = 0,916 м, v(t) = 4,92 м/с; t v₀-ге тәуелсіз', () => {
+    const q = horizThrow(2, 1.03, 10); assert.ok(Math.abs(q.tf - 0.4583) < 1e-3 && Math.abs(q.L - 0.9166) < 1e-3 && Math.abs(q.v - 4.92) < 0.01 && q.y === 0);
+    assert.equal(horizThrow(0, 1.03, 0).tf, horizThrow(3, 1.03, 0).tf);
+  });
+});
+
+describe('жылуберілу', () => {
+  test('шыбықтар: стационар күйде T − 20 ∝ exp(−x√(β/α)); мыс шегелері шыныдан бұрын түседі', () => {
+    const run = (k, t) => { const T = new Float64Array(41).fill(20); for (let s = 0; s < t / 0.1; s++) rodStep(T, k, 0.1, 0.005, 300); return T; };
+    const cu = run('cu', 60), gl = run('glass', 900); assert.ok(cu[8] > 55 && gl[8] < 55);
+    const fe = run('fe', 20000), b = (2 * 10) / (3.6e6 * 0.004), m = Math.sqrt(b / 1.2e-5), Lr = 0.2, th = (x) => (280 * Math.cosh(m * (Lr - x))) / Math.cosh(m * Lr) + 20;
+    assert.ok(Math.abs(fe[8] - th(0.04)) < 2 && Math.abs(fe[40] - th(0.2)) < 2);
+  });
+  test('сәуле: қара ыдыс → 20 + 0,95·1000·0,005/0,2 = 43,75 °C, жылтыр → 22,5 °C (стационар)', () => {
+    let b = 20, w = 20; for (let i = 0; i < 40000; i++) ({ Tb: b, Tw: w } = radCanStep(b, w, 1)); assert.ok(Math.abs(b - 43.75) < 1e-6 && Math.abs(w - 22.5) < 1e-6);
+  });
+});
+
+describe('Хаббл заңы', () => {
+  test('H = 70: t_H = 13,97 млрд жыл; r = 130 Мпк → v = 9100 км/с, z = 0,030', () => { const h = hubble(70, 130); assert.ok(Math.abs(h.tH - 13.97) < 0.01 && h.v === 9100 && Math.abs(h.z - 0.0304) < 1e-3); });
+});
+
+describe('ылғалдылық', () => {
+  test('22 °C, φ = 55 %: p_қ = 2,64 кПа, t_ш = 12,5 °C, ρ = 10,6 г/м³; Стал мысалы: 20 °C, 50 % → 13,7 °C', () => {
+    const p = humPsat(22) * 0.55; assert.ok(Math.abs(humPsat(22) - 2.637) < 0.005 && Math.abs(humDew(p) - 12.54) < 0.02 && Math.abs(humAbs(p, 22) - 10.64) < 0.02);
+    assert.ok(Math.abs(humWet(20, 50) - 13.7) < 0.05 && Math.abs(humDew(humPsat(15)) - 15) < 1e-9 && Math.abs(humPsat(35) - 5.63) < 0.03); // Магнус формуласы −45…60 °C аралығында дәл (100 °C-та ≈ 2,5 % ауытқиды)
+  });
+});
+
+describe('Гюйгенс принципі', () => {
+  test('шағылу β = α; сыну sin α / sin β = n (40°, 1,5 → 25,4°)', () => { assert.equal(huygensAngle('refl', 40, 1.5).b, 40); const b = huygensAngle('refr', 40, 1.5).b; assert.ok(Math.abs(b - 25.37) < 0.01 && Math.abs(Math.sin((40 * Math.PI) / 180) / Math.sin((b * Math.PI) / 180) - 1.5) < 1e-12); });
+});
+
+describe('көлбеу жазықтықтың ПӘК-і', () => {
+  test('m = 0,4 кг, H = 0,2 м, l = 0,5 м, μ = 0,3: F = 2,65 Н, η = 59 %; η массаға тәуелсіз', () => {
+    const a = Math.asin(0.4), r = inclineEff(0.4, a, 0.3); assert.ok(Math.abs(r.F - 2.648) < 0.002 && Math.abs(r.eta - 0.5926) < 1e-3 && inclineEff(1, a, 0.3).eta === r.eta && inclineEff(1, a, 0).eta === 1);
+  });
+});
+
+describe('инерция (картон мен тиын)', () => {
+  test('a = 40 м/с², μ = 0,3: тиын стақанға түседі, ығысуы ≈ 2,5 см (талдамалы есеп); a = 2 м/с² (< μg) — картонмен бірге кетеді', () => {
+    const go = (a, mu) => { const S = { t: 0, xc: 0, vc: 0, xk: 0, vk: 0, on: true, y: 0, vy: 0, done: false }; while (!S.done && S.t < 3) inertiaStep(S, a, mu, 1e-5); return S; };
+    const S = go(40, 0.3), t1 = Math.sqrt((2 * (0.05 + 0.0024)) / (40 - 2.94)), x1 = 0.5 * 2.94 * t1 * t1, x = x1 + 2.94 * t1 * Math.sqrt((2 * 0.09) / 9.8);
+    assert.ok(S.inGlass && Math.abs(S.xk - x) < 5e-4); const T = go(2, 0.3); assert.ok(!T.inGlass && T.on);
+  });
+});

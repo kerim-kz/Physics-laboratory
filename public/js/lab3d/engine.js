@@ -135,6 +135,7 @@ function orbit(camera, dom, o) {
   const ptrs = new Map(); let mode = null, last = null, pinch = null;
   const clamp = () => { st.gR = Math.min(lim.rMax, Math.max(lim.rMin, st.gR)); st.gPh = Math.min(lim.phMax, Math.max(lim.phMin, st.gPh)); st.gT.y = Math.max(0.3, Math.min(2.2, st.gT.y)); };
   const pan = (dx, dy) => {
+    st.follow = null;
     const k = st.r * 0.0016, right = new THREE.Vector3(), up = new THREE.Vector3();
     camera.matrix.extractBasis(right, up, new THREE.Vector3());
     st.gT.addScaledVector(right, -dx * k).addScaledVector(up, dy * k);
@@ -170,10 +171,12 @@ function orbit(camera, dom, o) {
     st,
     update(dt) {
       const a = 1 - Math.exp(-dt * 10);
+      if (st.follow) st.gT.copy(st.follow());
       st.r += (st.gR - st.r) * a; st.th += (st.gTh - st.th) * a; st.ph += (st.gPh - st.ph) * a; st.target.lerp(st.gT, a);
       apply();
     },
-    fly(v) { if (v.target) st.gT.copy(v.target); if (v.r) st.gR = v.r; if (v.th !== undefined) st.gTh = v.th; if (v.ph !== undefined) st.gPh = v.ph; clamp(); },
+    // target функция болса, камера оны үздіксіз қадағалайды (мысалы, қозғалатын арбашамен бірге); пайдаланушы жылжытса — тоқтайды
+    fly(v) { st.follow = typeof v.target === 'function' ? v.target : null; if (v.target) st.gT.copy(st.follow ? st.follow() : v.target); if (v.r) st.gR = v.r; if (v.th !== undefined) st.gTh = v.th; if (v.ph !== undefined) st.gPh = v.ph; clamp(); },
     snap() { st.r = st.gR; st.th = st.gTh; st.ph = st.gPh; st.target.copy(st.gT); apply(); },
     get cancelPointers() { return () => { ptrs.clear(); mode = null; }; },
   };
@@ -483,7 +486,7 @@ export async function createLab(host, o = {}) {
     controls, setP, readouts, chart, tag,
     charts() { host.appendChild(chartsBox); },
     note(htmlText) { const p = el('p', 'l3-note muted small', htmlText); side.appendChild(p); return p; },
-    view(name, v) { const b = el('button', 'btn ghost sm', name); b.type = 'button'; b.addEventListener('click', () => cam.fly({ ...v, target: typeof v.target === 'function' ? v.target() : v.target })); views.appendChild(b); },
+    view(name, v) { const b = el('button', 'btn ghost sm', name); b.type = 'button'; b.addEventListener('click', () => cam.fly(v)); views.appendChild(b); },
     fly: (v) => cam.fly(v),
     play: () => setPlay(true), pause: () => setPlay(false),
     reset() { clock.t = 0; setPlay(false); charts.forEach((c) => c.clear()); resets.forEach((f) => f()); refreshReadouts(); }, // алдымен графиктер тазаланады: onReset қайта салған теориялық қисықтар сақталады

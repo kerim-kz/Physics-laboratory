@@ -674,3 +674,76 @@ export function fhCurrent(U) {
   const dip = rem < 0.9 && n > 0 ? 1 - 0.75 * (1 - rem / 0.9) : 1;
   return Math.max(0, base * (0.55 + 0.45 * dip));
 }
+// Отынның жылуы: суға өткен жылу η·q·m_о = c·m_с·(t − t₀); t 100 °C-тан аспайды. fuelNeed — t₀-ден 100 °C-қа дейін қыздыруға керек отын (кг).
+export const fuelTemp = (q, mf, eta, mw, T0 = 20, c = 4200) => Math.min(100, T0 + (q * mf * eta) / (c * mw));
+export const fuelNeed = (q, eta, mw, T0 = 20, c = 4200) => (c * mw * (100 - T0)) / (q * eta);
+// Балқымалы сақтандырғыштың қызуы (сапалық модель, 2D нұсқадағыдай): I > Iн болса қызу (I/Iн)²·0,8·dt-ға артады, әйтпесе 0,5·dt-ға суиды; 1-ден асса — күйеді.
+export const fuseHeatStep = (h, I, In, dt) => Math.max(0, h + (I > In ? (I / In) ** 2 * dt * 0.8 : -dt * 0.5));
+// Термоядролық синтез (D–T): ⟨σv⟩ ∝ T^(−2/3)·exp(−19,94/T^(1/3)), T — кэВ (Гамов шыңы жуықтауы, T ≲ 25 кэВ).
+// fusionRate(T, млн К) — модельдегі реакция жиілігі (1/с), 150 млн К-де 3 реакция/с болатындай нормаланған.
+export const K_B_EV = 8.617333e-5; // эВ/К
+const fusSv = (keV) => keV ** (-2 / 3) * Math.exp(-19.94 / Math.cbrt(keV));
+export const fusionRate = (TMK) => (3 * fusSv((K_B_EV * TMK * 1e6) / 1000)) / fusSv((K_B_EV * 150e6) / 1000);
+// Галактиканың айналу қисығы (2D нұсқадағы модель): G = 4,3·10⁻⁶ кпк·(км/с)²/M☉; r — кпк, v — км/с.
+// Диск: экспоненциал 6·10¹⁰ M☉ (шкаласы 3 кпк, сфералық жуықтау); балдж 1,5·10¹⁰ M☉; NFW гало 1,2·10¹² M☉ (r_s = 20 кпк, 200 кпк-ке дейін).
+export const G_KPC = 4.3e-6;
+export function galaxyV(r, dm = true) {
+  const Md = 6e10 * (1 - Math.exp(-r / 3) * (1 + r / 3)), Mb = (1.5e10 * r * r) / (r + 0.7) ** 2;
+  const Mh = dm ? (1.2e12 * (Math.log(1 + r / 20) - r / 20 / (1 + r / 20))) / (Math.log(11) - 10 / 11) : 0, rr = Math.max(r, 0.05);
+  return { vis: Math.sqrt((G_KPC * (Md + Mb)) / rr), tot: Math.sqrt((G_KPC * (Md + Mb + Mh)) / rr) };
+}
+// Галилей: арбаша u жылдамдықпен қозғалады, доп оған қатысты v₀ жылдамдықпен тік атылады. xg — Жерге қатысты орын ауыстыру.
+export const galileoBall = (u, v0, t, g = G_EARTH) => { const vy = v0 - g * t; return { xg: u * t, y: v0 * t - (g * t * t) / 2, vg: Math.hypot(u, vy), vc: Math.abs(vy) }; };
+// Идеал газ моделі (шартты бірлік): жылдамдық құраушысының ауытқуы σ = 0,25·√(T/300); қысым N = 100, T = 300 К, V = 1 кезіндегіге қатысты.
+export const gasSigma = (T) => 0.25 * Math.sqrt(T / 300);
+export const gasPRef = (H) => (100 * gasSigma(300) ** 2) / (H * H); // қабырғасы H текше ыдыстағы (V = 1) эталон қысым, m = 1
+export const gasPTheory = (N, T, V) => ((N / 100) * (T / 300)) / V; // p = NkT/V-ның шартты түрі
+// Бір атомды идеал газды изобаралық қыздыру: Q = 5/2·pΔV ⇒ A' = pΔV = 0,4Q, ΔU = 3/2·pΔV = 0,6Q; T/T₀ = V/V₀ (Гей-Люссак).
+export function isobaricHeat(Q, p, V0, T0) { const A = 0.4 * Q, dV = A / p; return { p, A, dU: Q - A, dV, T: (T0 * (V0 + dV)) / V0 }; }
+// Бүкіләлемдік тартылыс: F = G·m₁m₂/r²; Жер бетінен h биіктіктегі еркін түсу үдеуі g = GM/(R + h)² (M = 5,97·10²⁴ кг, R = 6371 км).
+export const gravF = (m1, m2, r) => (G_GRAV * m1 * m2) / (r * r);
+export const gAtHeight = (h) => (G_GRAV * 5.97e24) / (6.371e6 + h) ** 2;
+// Горизонталь лақтыру: x = v₀t, y = h − gt²/2 (y ≥ 0), v = √(v₀² + (gt)²); ұшу уақыты tf = √(2h/g), қашықтығы L = v₀·tf.
+export function horizThrow(v0, h, t, g = G_EARTH) { const tf = Math.sqrt((2 * h) / g), tt = Math.min(t, tf); return { x: v0 * tt, y: Math.max(0, h - (g * tt * tt) / 2), v: Math.hypot(v0, g * tt), tf, L: v0 * tf }; }
+// Жылуөткізгіштік: шыбық (r = 4 мм) — ∂T/∂t = α∂²T/∂x² − β(T − 20), β = 2h/(ρc·r), h = 10 Вт/(м²·К) (ауа, еркін конвекция).
+// α — температура өткізгіштік (анықтамалық), ρc — көлемдік жылу сыйымдылығы. [атауы, α (м²/с), түс, ρc (Дж/(м³·К))]
+export const RODS = { cu: ['Мыс', 1.11e-4, '#c06c3e', 3.45e6], al: ['Алюминий', 9.7e-5, '#8e99a4', 2.42e6], fe: ['Болат', 1.2e-5, '#4d555c', 3.6e6], glass: ['Шыны', 3.4e-7, '#2aa7c9', 2.0e6] };
+export function rodStep(T, k, dt, dx, Thot, h = 10, r = 0.004) {
+  const a = RODS[k][1], b = (2 * h) / (RODS[k][3] * r), n = T.length - 1, o = Float64Array.from(T);
+  T[0] = Thot;
+  for (let i = 1; i <= n; i++) { const R = i < n ? o[i + 1] : o[i - 1]; T[i] = o[i] + dt * ((a * (o[i - 1] - 2 * o[i] + R)) / (dx * dx) - b * (o[i] - 20)); } // соңғы ұшы оқшауланған (симметрия)
+  return T;
+}
+// Сәуле жұту: 100 г су, беті A = 0,005 м² шамға қараған, сәулелену I = 1000 Вт/м² (болжам), жылу беру hA = 0,2 Вт/К.
+// mc·dT/dt = α·I·A − hA(T − 20); α қара күңгірт ≈ 0,95, жылтыр металл ≈ 0,1.
+export function radCanStep(Tb, Tw, dt, I0 = 1000, A = 0.005, mc = 420, hA = 0.2) { const f = (T, al) => T + (dt * (al * I0 * A - hA * (T - 20))) / mc; return { Tb: f(Tb, 0.95), Tw: f(Tw, 0.1) }; }
+// Хаббл заңы: v = H·r (км/с, r — Мпк); Хаббл уақыты t_H = 1/H = 977,8/H млрд жыл; z ≈ v/c (z ≪ 1).
+export const hubble = (H, r) => ({ v: H * r, tH: 977.8 / H, z: (H * r) / 299792.458 });
+// Ылғалдылық: p_қ(t) = 0,6112·exp(17,62t/(243,12 + t)) кПа (Магнус, −45…60 °C); шық нүктесі — кері функция;
+// ылғалды термометр — Стал формуласы (Stull 2011, J. Appl. Meteor. Climatol. 50, 2267); ρ = pM/(RT), г/м³.
+export const humPsat = (T) => 0.6112 * Math.exp((17.62 * T) / (243.12 + T));
+export const humDew = (p) => { const a = Math.log(p / 0.6112); return (243.12 * a) / (17.62 - a); };
+export const humWet = (T, f) => T * Math.atan(0.151977 * Math.sqrt(f + 8.313659)) + Math.atan(T + f) - Math.atan(f - 1.676331) + 0.00391838 * f ** 1.5 * Math.atan(0.023101 * f) - 4.686035;
+export const humAbs = (p, T) => ((p * 1000 * 0.018) / (8.314 * (T + 273.15))) * 1000;
+// Гюйгенс тұрғызуы: шағылу β = α; сыну sin β = sin α / n (n = v₁/v₂).
+export const huygensAngle = (mode, aDeg, n) => (mode === 'refl' ? { b: aDeg, n: 1 } : { b: (Math.asin(Math.sin((aDeg * Math.PI) / 180) / n) * 180) / Math.PI, n });
+// Көлбеу жазықтықтың ПӘК-і: бірқалыпты тартқанда F = mg(sin α + μ cos α); η = P·h/(F·s) = sin α/(sin α + μ cos α).
+export const inclineEff = (m, a, mu, g = G_EARTH) => { const W = m * g, F = W * (Math.sin(a) + mu * Math.cos(a)); return { W, F, eta: Math.sin(a) / (Math.sin(a) + mu * Math.cos(a)) }; };
+// Инерция (картон мен тиын): картон a үдеумен x = 0,15 м-ге дейін үдейді, сосын бірқалыпты; тиынды тек үйкеліс үдетеді: a_т ≤ μg.
+// Картонның шеті тиыннан өтсе — тиын түседі (стақан ішіне, егер |x_т| < R_ст − r_т/2). Мәндер 2D нұсқамен бірдей.
+export const INERTIA = { CARD: 0.1, GLASSR: 0.035, COINR: 0.012, XACC: 0.15 };
+export function inertiaStep(S, a, mu, dt, g = 9.8) {
+  const { CARD, GLASSR, COINR, XACC } = INERTIA;
+  S.t += dt; if (S.xc < XACC) S.vc += a * dt; S.xc += S.vc * dt;
+  if (S.on) {
+    let ak = Math.min(a, mu * g); if (S.xc >= XACC) ak = S.vk < S.vc ? mu * g : 0;
+    S.vk = Math.min(S.vc, S.vk + ak * dt); S.xk += S.vk * dt;
+    if (S.xc - S.xk > CARD / 2 + COINR * 0.2) S.on = false; // картонның шеті тиыннан өтті
+    else if (S.xk > GLASSR + 0.03) { S.done = true; S.inGlass = false; } // тиын картонмен бірге кетті
+  } else if (!S.done) {
+    S.xk += S.vk * dt; S.vy += g * dt; S.y += S.vy * dt;
+    S.inGlass = Math.abs(S.xk) < GLASSR - COINR * 0.5;
+    const floor = S.inGlass ? 0.09 : 0.105; if (S.y >= floor) { S.y = floor; S.vk = 0; S.vy = 0; S.done = true; }
+  }
+  return S;
+}

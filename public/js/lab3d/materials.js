@@ -171,3 +171,30 @@ export function spectrumRGB(nm) {
   const f = nm < 420 ? 0.3 + (0.7 * (nm - 380)) / 40 : nm > 680 ? 0.3 + (0.7 * (720 - nm)) / 40 : 1;
   return [r * f, g * f, b * f];
 }
+
+// ---------- ғарыш денелерінің шартты текстуралары (тең бұрышты проекция) ----------
+// Жер — мұхит, шартты материктер, полюс мұздары, бұлттар (нақты карта емес); Ай — теңіздер мен кратерлер; Күн — грануляция және дақтар.
+const planetCache = {};
+export function planetTexture(kind = 'earth') {
+  if (planetCache[kind]) return planetCache[kind];
+  let sd = { earth: 11, moon: 7, sun: 3, mars: 5 }[kind] || 1; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const blob = (c, x, y, r, col, w) => { for (const dx of [-w, 0, w]) { c.fillStyle = col; c.beginPath(); c.arc(x + dx, y, r, 0, 7); c.fill(); } };
+  const t = drawTexture(1024, 512, (c, w, h) => {
+    if (kind === 'earth') {
+      const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1a3f73'); g.addColorStop(0.5, '#1f5c9e'); g.addColorStop(1, '#1a3f73'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+      for (let k = 0; k < 7; k++) { const cx = rnd() * w, cy = h * (0.22 + rnd() * 0.56), n = 40 + rnd() * 60; for (let i = 0; i < n; i++) { const a = rnd() * 6.283, d = rnd() ** 0.6 * (40 + rnd() * 90), y = cy + Math.sin(a) * d * 0.8, lat = Math.abs(y / h - 0.5); blob(c, cx + Math.cos(a) * d * 1.4, y, 6 + rnd() * 22, lat < 0.12 && rnd() < 0.5 ? '#b89a5a' : rnd() < 0.5 ? '#3f7a3a' : '#5a8a45', w); } }
+      c.fillStyle = '#eef4f8'; c.fillRect(0, 0, w, h * 0.06); c.fillRect(0, h * 0.93, w, h * 0.07);
+      c.globalAlpha = 0.35; for (let i = 0; i < 160; i++) blob(c, rnd() * w, h * (0.1 + rnd() * 0.8), 4 + rnd() * 16, '#ffffff', w); c.globalAlpha = 1;
+    } else if (kind === 'moon') {
+      c.fillStyle = '#9a9a96'; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 9; i++) blob(c, rnd() * w, h * (0.25 + rnd() * 0.5), 30 + rnd() * 60, 'rgba(70,70,72,0.55)', w);
+      for (let i = 0; i < 260; i++) { const x = rnd() * w, y = rnd() * h, r = 1.5 + rnd() ** 3 * 18; c.strokeStyle = 'rgba(60,60,60,0.5)'; c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); c.fillStyle = 'rgba(200,200,196,0.35)'; c.beginPath(); c.arc(x - r * 0.2, y - r * 0.2, r * 0.7, 0, 7); c.fill(); }
+    } else if (kind === 'mars') {
+      c.fillStyle = '#b4532a'; c.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) blob(c, rnd() * w, h * (0.2 + rnd() * 0.6), 10 + rnd() * 50, 'rgba(90,40,25,0.45)', w); c.fillStyle = '#f2ece6'; c.fillRect(0, 0, w, h * 0.04); c.fillRect(0, h * 0.96, w, h * 0.04);
+    } else {
+      c.fillStyle = '#ffb437'; c.fillRect(0, 0, w, h); for (let i = 0; i < 2500; i++) { c.fillStyle = `rgba(255,${200 + Math.floor(rnd() * 55)},${90 + Math.floor(rnd() * 80)},0.5)`; c.beginPath(); c.arc(rnd() * w, rnd() * h, 2 + rnd() * 6, 0, 7); c.fill(); }
+      for (let i = 0; i < 5; i++) blob(c, rnd() * w, h * (0.35 + rnd() * 0.3), 4 + rnd() * 6, 'rgba(90,40,10,0.8)', w);
+    }
+  });
+  planetCache[kind] = t.tex; return t.tex;
+}
