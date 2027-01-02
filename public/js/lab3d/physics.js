@@ -596,3 +596,30 @@ export function coulombEq({ q1, q2, d, L = 0.3, m = 0.002, rb = 0.01, g = G_EART
   const th = (lo + hi) / 2, r = d + 2 * L * Math.sin(th);
   return { th, r, F: coulombF(q1, q2, r), touch: false };
 }
+
+// ================= 14-топ және одан кейінгілер =================
+export const craneLift = ({ m, N, h, g = 9.8 }) => { const F = m * g, v = N / F; return { F, v, A: F * h, T: (F * h) / N }; };
+// Критикалық масса: бір топты диффузиялық жуықтау k = k∞/(1 + (πM/r_эфф)²), M ≈ 3,16 см; шағылдырғыш r_эфф-ті ≈ 3 см арттырады (2D-мен бірдей)
+export const critK = ({ r, enr, refl = false }) => { const kinf = 1 + (1.3 * (enr - 15)) / 78, re = r + (refl ? 3 : 0); return kinf / (1 + ((Math.PI * 3.16) / re) ** 2); };
+export const E_CH = 1.602e-19, M_E = 9.109e-31;
+// Электрондық-сәулелік түтік: пластиналар ұзындығы lp, арақашықтығы dp, пластиналардан экранға дейін Ls (2D-мен бірдей)
+export function crtDeflect({ Ua, U, lp = 0.04, dp = 0.01, Ls = 0.16 }) {
+  const v = Math.sqrt((2 * E_CH * Ua) / M_E), a = (E_CH * U) / (M_E * dp), t = lp / v, y1 = (a * t * t) / 2, vy = a * t;
+  return { v, a, y1, vy, Y: y1 + (vy / v) * Ls, hit: Math.abs(y1) >= dp / 2, xhit: Math.abs(y1) >= dp / 2 ? v * Math.sqrt(dp / Math.abs(a)) : lp };
+}
+export const curieM = (T, Tc) => (T >= Tc ? 0 : Math.pow(1 - (T + 273) / (Tc + 273), 0.35));
+// Электронның де Бройль толқын ұзындығы (релятивистік емес, 2D-мен бірдей) және графит дифракциясының сақина радиусы (экранға дейін L)
+export const deBroglie = (U) => H_PL / Math.sqrt(2 * M_E * E_CH * U);
+export const ringR = (lam, d, L = 0.14) => L * Math.tan(2 * Math.asin(lam / (2 * d)));
+// Радиоактивті ыдырау: бір ядроның dt ішінде ыдырау ықтималдығы және ыдырау заңы
+export const decayP = (dt, T) => 1 - Math.pow(2, -dt / T);
+export const decayN = (N0, t, T) => N0 * Math.pow(2, -t / T);
+// Жазық конденсатор, диэлектрик пластина жартылай енгізілген (паралель бөліктер): C = C₀(f·ε + 1 − f)
+export function capDielectric({ eps, f, mode, S = 0.01, d = 0.002, U0 = 100 }) {
+  const C0 = (8.854e-12 * S) / d, C = C0 * (f * eps + (1 - f));
+  let q, U; if (mode === 'U') { U = U0; q = C * U; } else { q = C0 * U0; U = q / C; }
+  return { C0, C, q, U, E: U / d, W: (C * U * U) / 2 };
+}
+// Жартылай өткізгіш диод: Шокли теңдеуі I = Iₛ(e^(U/(nV_T)) − 1), Iₛ = 1 нА, nV_T = 0,05 В (2D-мен бірдей модель), жабу қабатының салыстырмалы ені
+export const diodeI = (U, Is = 1e-9, nVt = 0.05) => Is * (Math.exp(Math.min(U, 0.9) / nVt) - 1);
+export const depletionW = (U) => Math.max(0.03, 0.12 * Math.sqrt(Math.max(0.02, 0.75 - U) / 0.75));

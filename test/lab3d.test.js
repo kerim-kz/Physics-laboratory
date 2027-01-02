@@ -812,3 +812,56 @@ describe('Кулон заңы', () => {
     assert.equal(coulombEq({ q1: 40e-9, q2: -40e-9, d: 0.1 }).touch, true);
   });
 });
+
+// ================= 14–15-топ =================
+import { craneLift, critK, crtDeflect, curieM, deBroglie, ringR, decayP, decayN, capDielectric, diodeI, depletionW } from '../public/js/lab3d/physics.js';
+
+describe('кран: жұмыс және қуат', () => {
+  test('m = 800 кг, h = 15 м, N = 10 кВт: A = mgh, t = A/N, v = N/(mg)', () => {
+    const k = craneLift({ m: 800, N: 10000, h: 15 }); assert.ok(Math.abs(k.A - 800 * 9.8 * 15) < 1e-6 && Math.abs(k.T - k.A / 10000) < 1e-9 && Math.abs(k.v * k.F - 10000) < 1e-9);
+  });
+});
+
+describe('критикалық масса (бір топты диффузиялық жуықтау)', () => {
+  test('k радиуспен өседі, шағылдырғыш k-ны арттырады', () => {
+    assert.ok(critK({ r: 4, enr: 90 }) < critK({ r: 8, enr: 90 }) && critK({ r: 6, enr: 90 }) < critK({ r: 6, enr: 90, refl: true }));
+  });
+});
+
+describe('электрондық-сәулелік түтік', () => {
+  test('Uₐ = 1000 В, U_y = 40 В: v = √(2eU/m), ығысу Y ∝ U_y/Uₐ', () => {
+    const a = crtDeflect({ Ua: 1000, U: 40 }), b = crtDeflect({ Ua: 2000, U: 40 });
+    assert.ok(Math.abs(a.v - Math.sqrt((2 * 1.602e-19 * 1000) / 9.109e-31)) < 1 && Math.abs(a.Y / b.Y - 2) < 1e-9 && Math.abs(a.Y - 0.0144) < 1e-6);
+  });
+  test('үлкен U_y кезінде сәуле пластинаға соғылады', () => { assert.equal(crtDeflect({ Ua: 200, U: 100 }).hit, true); });
+});
+
+describe('Кюри нүктесі', () => {
+  test('T ≥ Tк кезінде магниттелу нөлге тең, төменде — оң', () => { assert.equal(curieM(400, 358), 0); assert.ok(curieM(20, 358) > 0.5 && curieM(300, 358) < curieM(100, 358)); });
+});
+
+describe('де Бройль толқыны', () => {
+  test('U = 4 кВ: λ = h/√(2meU) ≈ 19,4 пм, сақина радиусы ∝ 1/√U (кіші бұрыштарда)', () => {
+    const l = deBroglie(4000); assert.ok(Math.abs(l * 1e12 - 19.39) < 0.02);
+    assert.ok(Math.abs(ringR(deBroglie(1000), 0.213e-9) / ringR(deBroglie(4000), 0.213e-9) - 2) < 0.02);
+  });
+});
+
+describe('радиоактивті ыдырау', () => {
+  test('T уақытта ыдырау ықтималдығы 1/2; N(T) = N₀/2', () => { assert.ok(Math.abs(decayP(3, 3) - 0.5) < 1e-12 && Math.abs(decayN(400, 6, 3) - 100) < 1e-9); });
+});
+
+describe('конденсатордағы диэлектрик', () => {
+  test('ажыратылған: C ε есе артады, U ε есе кемиді; қосулы: q мен W ε есе артады', () => {
+    const a = capDielectric({ eps: 7, f: 1, mode: 'q' }), a0 = capDielectric({ eps: 1, f: 0, mode: 'q' });
+    assert.ok(Math.abs(a.C / a0.C - 7) < 1e-12 && Math.abs(a0.U / a.U - 7) < 1e-9 && Math.abs(a.q - a0.q) < 1e-20);
+    const b = capDielectric({ eps: 7, f: 0.4, mode: 'U' }), b0 = capDielectric({ eps: 1, f: 0, mode: 'U' });
+    assert.ok(Math.abs(b.q / b0.q - 3.4) < 1e-9 && Math.abs(b.W / b0.W - 3.4) < 1e-9);
+  });
+});
+
+describe('диод', () => {
+  test('тура қосылуда ток экспоненциал өседі, кері қосылуда ≈ −Iₛ; жабу қабаты кері кернеуде кеңейеді', () => {
+    assert.ok(diodeI(0.7) / diodeI(0.6) > 7 && Math.abs(diodeI(-5) + 1e-9) < 1e-15 && depletionW(-3) > depletionW(0) && depletionW(0.7) < depletionW(0));
+  });
+});
