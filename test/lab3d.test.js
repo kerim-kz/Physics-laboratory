@@ -1066,3 +1066,83 @@ describe('инерция (картон мен тиын)', () => {
     assert.ok(S.inGlass && Math.abs(S.xk - x) < 5e-4); const T = go(2, 0.3); assert.ok(!T.inGlass && T.on);
   });
 });
+
+// ================= 21-топ =================
+import { interfI, internalStep, INTERNAL, gasCollide, isoState, keplerPos, laserStep, laserSteady, LASER, lcStep, lensSystem } from '../public/js/lab3d/physics.js';
+import { Vector3 } from 'three';
+
+describe('интерференция', () => {
+  test('Юнг: максимумдар x = kλL/d, минимумдар жартысында', () => {
+    const q = { mode: 'young', lam: 600e-9, d: 0.3e-3, L: 1 }, dx = (q.lam * q.L) / q.d;
+    assert.ok(Math.abs(dx - 2e-3) < 1e-12);
+    const env = (x) => { const b = (Math.PI * 0.04e-3 * Math.sin(Math.atan(x / q.L))) / q.lam; return (Math.sin(b) / b) ** 2; }; // бір саңылаудың дифракциялық қабықшасы
+    assert.ok(interfI(q, dx) > 0.999 * env(dx) && interfI(q, 2 * dx) > 0.999 * env(2 * dx));
+    assert.ok(interfI(q, dx / 2) < 1e-6 && interfI(q, 1.5 * dx) < 1e-6);
+  });
+  test('тор (N = 8): бас максимумдар d·sinθ = kλ, арасы әлсіз', () => {
+    const q = { mode: 'grating', lam: 600e-9, d: 1 / 300000, L: 0.5 }, s1 = q.lam / q.d, x1 = q.L * Math.tan(Math.asin(s1));
+    assert.ok(interfI(q, x1) > 0.99); assert.ok(interfI(q, x1 / 2) < 0.05);
+  });
+});
+describe('ішкі энергия', () => {
+  test('ΔU ≤ берілген энергия; стационар ΔT = P/k', () => {
+    const S = { time: 0, E: 0, T: 20 }; for (let i = 0; i < 100; i++) internalStep(S, 20, 0.01);
+    const dU = INTERNAL.M * INTERNAL.C * (S.T - 20); assert.ok(dU <= S.E && dU > 0.99 * S.E);
+    for (let i = 0; i < 400000; i++) internalStep(S, 3, 0.05); assert.ok(Math.abs(S.T - 20 - 3 / INTERNAL.K) < 0.01);
+  });
+});
+describe('қайтымсыз процесс (серпімді шарлар)', () => {
+  test('энергия мен импульс сақталады (қабырғасыз соқтығыстар)', () => {
+    let sd = 3; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647) - 0.5;
+    const p = Array.from({ length: 60 }, () => ({ x: new Vector3(r() * 0.1, r() * 0.1, r() * 0.1), v: new Vector3(r(), r(), r()) }));
+    const E = () => p.reduce((s, a) => s + a.v.lengthSq(), 0), E0 = E();
+    for (let i = 0; i < 500; i++) gasCollide(p, 0.001, 0.006, [0.06, 0.06, 0.06], false);
+    assert.ok(Math.abs(E() - E0) / E0 < 1e-9);
+    const A = { x: new Vector3(-0.005, 0, 0), v: new Vector3(1, 0, 0) }, B = { x: new Vector3(0.005, 0, 0), v: new Vector3(-0.5, 0.2, 0) };
+    const P0 = A.v.clone().add(B.v); gasCollide([A, B], 0, 0.006, [1, 1, 1], false);
+    assert.ok(A.v.clone().add(B.v).distanceTo(P0) < 1e-12); assert.ok(Math.abs(A.v.x + 0.5) < 1e-12 && Math.abs(B.v.x - 1) < 1e-12);
+  });
+});
+describe('изопроцестер', () => {
+  test('Q = ΔU + A; T = const: pV = const, ΔU = 0; p = const: A = pΔV; V = const: A = 0', () => {
+    const t = isoState('T', 'up', 1), b = isoState('p', 'up', 0.827), c = isoState('V', 'up', 0.8389);
+    assert.ok(Math.abs(t.V - 3.2e-3) < 1e-12 && Math.abs(t.A - 117.2) < 0.1 && t.dU === 0);
+    assert.ok(Math.abs(t.p * t.V - 0.1 * 8.314 * 300) < 1e-9);
+    assert.ok(Math.abs(b.T - 448.9) < 0.1 && Math.abs(b.A - 123.4) < 0.5 && Math.abs(b.Q - b.dU - b.A) < 1e-9);
+    assert.ok(c.A === 0 && Math.abs(c.Q - c.dU) < 1e-12 && Math.abs(c.p - (0.1 * 8.314 * c.T) / 2e-3) < 1e-9);
+  });
+});
+describe('Кеплер заңдары', () => {
+  test('перигелий/афелий, тең аудандар (dA/dt = const), вис-вива', () => {
+    const a = 1.5, e = 0.5, p = keplerPos(a, e, 0), ap = keplerPos(a, e, Math.PI);
+    assert.ok(Math.abs(p.r - 0.75) < 1e-12 && Math.abs(ap.r - 2.25) < 1e-12 && Math.abs(p.v / ap.v - 3) < 1e-9);
+    const area = (M0, M1) => { let s = 0; const n = 4000; for (let i = 0; i < n; i++) { const A = keplerPos(a, e, M0 + ((M1 - M0) * i) / n), B = keplerPos(a, e, M0 + ((M1 - M0) * (i + 1)) / n); s += (A.x * B.y - A.y * B.x) / 2; } return s; };
+    const A1 = area(0, 0.5), A2 = area(2.5, 3); assert.ok(Math.abs(A1 - A2) / A1 < 1e-4);
+    assert.ok(Math.abs(keplerPos(1, 0, 1).v - 29.78) < 1e-9);
+  });
+});
+describe('лазер', () => {
+  test('табалдырықтан төмен генерация жоқ, жоғары — бар; қуат W-мен өседі', () => {
+    assert.ok(Math.abs(LASER.Wth - 0.407) < 0.001);
+    assert.ok(laserSteady(0.3) < 1e-4); const a = laserSteady(0.6), b = laserSteady(1.0); assert.ok(a > 0.01 && b > a);
+    const S = { n1: 1, n2: 0, n3: 0, ph: 0 }; for (let i = 0; i < 30000; i++) laserStep(S, 0.6, 0.002);
+    assert.ok(S.n2 > S.n1 && Math.abs(S.n1 + S.n2 + S.n3 - 1) < 1e-9);
+  });
+});
+describe('тербелмелі контур', () => {
+  test('T = 2π√(LC); R = 0 энергия сақталады; R > 0 өшеді', () => {
+    const L = 0.5, C = 50e-6, S = { q: C * 10, i: 0, t: 0 }, z = [];
+    const W = () => S.q ** 2 / (2 * C) + (L * S.i ** 2) / 2, W0 = W();
+    for (let k = 0; k < 200000; k++) { const q0 = S.q; lcStep(S, L, C, 0, 1e-6); if (q0 > 0 && S.q <= 0) z.push(S.t); }
+    assert.ok(Math.abs(z[1] - z[0] - 2 * Math.PI * Math.sqrt(L * C)) < 1e-5); assert.ok(Math.abs(W() - W0) / W0 < 0.01);
+    const D = { q: C * 10, i: 0, t: 0 }; for (let k = 0; k < 100000; k++) lcStep(D, L, C, 20, 1e-6);
+    const Wd = D.q ** 2 / (2 * C) + (L * D.i ** 2) / 2, tau = L / 20; assert.ok(Math.abs(Wd / W0 - Math.exp(-0.1 / tau)) < 0.05);
+  });
+});
+describe('линзалар жүйесі', () => {
+  test('d₁ = 15, F₁ = 10, F₂ = 8, l = 45 см → f₂ = 17,14 см, Γ = 2,29; жорамал нәрсе жағдайы', () => {
+    const a = lensSystem(0.15, 0.1, 0.08, 0.45); assert.ok(Math.abs(a.f1 - 0.3) < 1e-12 && Math.abs(a.f2 - 0.12 / 0.7) < 1e-12 && Math.abs(a.G - 16 / 7) < 1e-9);
+    const b = lensSystem(0.15, 0.1, 0.08, 0.2); assert.ok(b.d2 < 0 && Math.abs(b.f2 - 0.0444444) < 1e-6 && Math.abs(b.G + 8 / 9) < 1e-9);
+    const t = lensSystem(1e9, 0.2, 0.05, 0.25); assert.ok(Math.abs(t.d2 - 0.05) < 1e-6); // телескоп: F₁ + F₂ = l → шексіздік
+  });
+});
