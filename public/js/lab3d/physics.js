@@ -502,3 +502,42 @@ export function carnotPoint(c, T1, T2, u, nu = 1, gamma = 5 / 3) { // u ∈ [0, 
 // Максвелл үлестірімі (3D): a = √(kT/m).
 export const maxwellPdf = (v, a) => Math.sqrt(2 / Math.PI) * (v * v) / a ** 3 * Math.exp((-v * v) / (2 * a * a));
 export const meanSpeed = (T, m) => Math.sqrt((8 * K_B * T) / (Math.PI * m));
+
+// ================= 12-топ =================
+export const G_GRAV = 6.674e-11;
+// Кавендиштің бұралмалы таразысы: екі кіші шар (m, иіні L), екі үлкен шар (M, центрлер арасы r), жіптің бұралу қатаңдығы κ.
+export function torsionBalance({ M, r, m = 0.015, L = 0.05, kappa = 2e-8 }) {
+  const F = (G_GRAV * M * m) / (r * r), tau = 2 * F * L, I = 2 * m * L * L;
+  return { F, tau, theta: tau / kappa, I, T: 2 * Math.PI * Math.sqrt(I / kappa) };
+}
+export const gFromTorsion = ({ theta, r, M, m = 0.015, L = 0.05, kappa = 2e-8 }) => (kappa * theta * r * r) / (2 * L * M * m);
+// Шырақтың көкжиектік координаталары: φ — ендік, δ — ауытқу, t — сағаттық бұрыш (меридианнан батысқа), барлығы градуспен.
+// A — оңтүстіктен батысқа қарай өлшенетін азимут.
+export function horizonCoords(phi, dec, t) {
+  const r = Math.PI / 180, f = phi * r, d = dec * r, H = t * r;
+  const sinh = Math.sin(f) * Math.sin(d) + Math.cos(f) * Math.cos(d) * Math.cos(H);
+  const h = Math.asin(Math.max(-1, Math.min(1, sinh)));
+  const A = Math.atan2(Math.cos(d) * Math.sin(H), Math.sin(f) * Math.cos(d) * Math.cos(H) - Math.cos(f) * Math.sin(d));
+  return { h: h / r, A: ((A / r) + 360) % 360 };
+}
+export const upperCulmination = (phi, dec) => (dec <= phi ? 90 - phi + dec : 90 + phi - dec);
+// Гальваникалық элементтердің батареясы: n бірдей элемент тізбектей, әрқайсысының ЭҚК-і E1, ішкі кедергісі r1;
+// жүктеме — жарықдиод (тура кернеуі Vf, ашық кедергісі Rd) не ештеңе (вольтметр ғана).
+export function cellBattery({ E1, n, r1, led = false, Vf = 1.8, Rd = 100 }) {
+  const E = E1 * n, R = r1 * n, I = led ? Math.max(0, (E - Vf) / (R + Rd)) : 0;
+  return { E, R, I, U: E - I * R };
+}
+// Жазық көпбұрыш (біртекті пластина): ауданы, массалар центрі, центр арқылы өтетін перпендикуляр осьтегі I/(σ).
+export function polygonProps(pts) {
+  let A = 0, cx = 0, cy = 0, Ixx = 0, Iyy = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length], c = x0 * y1 - x1 * y0;
+    A += c; cx += (x0 + x1) * c; cy += (y0 + y1) * c; Ixx += (y0 * y0 + y0 * y1 + y1 * y1) * c; Iyy += (x0 * x0 + x0 * x1 + x1 * x1) * c;
+  }
+  A /= 2; cx /= 6 * A; cy /= 6 * A; Ixx /= 12; Iyy /= 12;
+  const s = Math.sign(A); A = Math.abs(A); Ixx *= s; Iyy *= s;
+  return { A, cx, cy, Jc: Ixx + Iyy - A * (cx * cx + cy * cy) }; // Jc — полярлық момент (σ = 1), центр арқылы
+}
+// Цефеидалар: период — жарқырау тәуелділігі (V жолағы, Benedict т.б., 2007): M = −2,43(lg P − 1) − 4,05.
+export const cepheidM = (Pd) => -2.43 * (Math.log10(Pd) - 1) - 4.05;
+export const distanceFromModulus = (m, M) => 10 ** ((m - M + 5) / 5);
