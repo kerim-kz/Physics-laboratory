@@ -541,3 +541,58 @@ export function polygonProps(pts) {
 // Цефеидалар: период — жарқырау тәуелділігі (V жолағы, Benedict т.б., 2007): M = −2,43(lg P − 1) − 4,05.
 export const cepheidM = (Pd) => -2.43 * (Math.log10(Pd) - 1) - 4.05;
 export const distanceFromModulus = (m, M) => 10 ** ((m - M + 5) / 5);
+
+// ================= 13-топ =================
+// Тізбекті есептеу: түйіндік потенциалдар әдісі. items: [{a, b, g, E}] — a, b түйін нөмірлері, g — өткізгіштік (См),
+// E — ЭҚК (ток көзі үшін: «+» қысқышы b ұшында, ішкі кедергісі 1/g). Қайтарады: V (потенциалдар) және әр элементтің a → b тогы.
+export function nodalSolve(n, items) {
+  const A = Array.from({ length: n }, (_, i) => { const r = new Float64Array(n); r[i] = 1e-9; return r; }), z = new Float64Array(n);
+  for (const it of items) {
+    if (!it.g) continue;
+    A[it.a][it.a] += it.g; A[it.b][it.b] += it.g; A[it.a][it.b] -= it.g; A[it.b][it.a] -= it.g;
+    if (it.E) { z[it.b] += it.E * it.g; z[it.a] -= it.E * it.g; }
+  }
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    if (p !== c) { [A[c], A[p]] = [A[p], A[c]]; [z[c], z[p]] = [z[p], z[c]]; }
+    if (Math.abs(A[c][c]) < 1e-15) continue;
+    for (let r = c + 1; r < n; r++) { const f = A[r][c] / A[c][c]; if (!f) continue; for (let k = c; k < n; k++) A[r][k] -= f * A[c][k]; z[r] -= f * z[c]; }
+  }
+  const V = new Float64Array(n);
+  for (let c = n - 1; c >= 0; c--) { let s = z[c]; for (let k = c + 1; k < n; k++) s -= A[c][k] * V[k]; V[c] = Math.abs(A[c][c]) < 1e-15 ? 0 : s / A[c][c]; }
+  const I = items.map((it) => (it.E ? (it.E - (V[it.b] - V[it.a])) * it.g : (V[it.a] - V[it.b]) * it.g));
+  return { V, I };
+}
+
+// Шеңбер бойымен бірқалыпты қозғалыс
+export const circular = ({ R, T }) => { const w = (2 * Math.PI) / T, v = w * R; return { v, w, nu: 1 / T, a: v * v / R }; };
+
+// Снаряд жоғарғы нүктеде екі жарқыншаққа бөлінеді (f — бірінші жарқыншақтың массалық үлесі, dv — салыстырмалы серпін,
+// az — жарылыс бағытының траектория жазықтығынан бұрылу бұрышы). Ішкі күштер импульсті өзгертпейді: m₁u₁ + m₂u₂ = 0.
+// Координаттар: x — алға, y — жоғары, z — бүйірге. Жерге түскен жарқыншақ тоқтайды (сонда массалар центрі параболадан ауытқиды).
+export function shellBurst({ v0, ang, f, dv, az = 0, g = G_EARTH }, t) {
+  const a = (ang * Math.PI) / 180, vx = v0 * Math.cos(a), vy = v0 * Math.sin(a), tb = vy / g, h = (vy * vy) / (2 * g), b = (az * Math.PI) / 180;
+  if (t < tb) { const p = [vx * t, vy * t - (g * t * t) / 2, 0]; return { boom: false, tb, c: p, p1: p, p2: p, land1: null, land2: null }; }
+  const dir = [Math.cos(b), 0.4, Math.sin(b)], u1 = dir.map((d) => d * dv * (1 - f)), u2 = dir.map((d) => -d * dv * f);
+  const frag = (u) => {
+    const v = [vx + u[0], u[1], u[2]], tl = (v[1] + Math.sqrt(v[1] * v[1] + 2 * g * h)) / g, s = Math.min(t - tb, tl);
+    return { p: [vx * tb + v[0] * s, h + v[1] * s - (g * s * s) / 2, v[2] * s], tl: tb + tl };
+  };
+  const A = frag(u1), B = frag(u2);
+  return { boom: true, tb, p1: A.p, p2: B.p, c: A.p.map((x, i) => f * x + (1 - f) * B.p[i]), land1: A.tl, land2: B.tl };
+}
+
+// Кулон заңы және жіпке ілінген екі бірдей шариктің тепе-теңдігі (ілу нүктелерінің арасы d, жіп ұзындығы L, масса m)
+export const K_COUL = 8.988e9;
+export const coulombF = (q1, q2, r) => (K_COUL * q1 * q2) / (r * r);
+export function coulombEq({ q1, q2, d, L = 0.3, m = 0.002, rb = 0.01, g = G_EARTH }) {
+  // әр шариктің бұрышы θ (тебілгенде > 0): tg θ = F / (mg), r = d + 2L sin θ; қосарланған бөлу әдісімен шешеміз
+  const f = (th) => { const r = d + 2 * L * Math.sin(th); return Math.tan(th) * m * g - coulombF(q1, q2, r); };
+  // жоғарыдан төмен қарай ізделеді: бірінші таңба ауысуы — орнықты тепе-теңдік (тартылыста жақынырақ орнықсыз түбір де болады)
+  const th0 = Math.asin(Math.max(-1, (2 * rb - d) / (2 * L))), N = 4000; let lo = null, hi = 1.4;
+  for (let i = 1; i <= N; i++) { const th = 1.4 - ((1.4 - th0) * i) / N; if (f(th) < 0) { lo = th; break; } hi = th; }
+  if (lo === null) return { th: th0, r: 2 * rb, F: coulombF(q1, q2, 2 * rb), touch: true };
+  for (let i = 0; i < 80; i++) { const mid = (lo + hi) / 2; if (f(mid) > 0) hi = mid; else lo = mid; }
+  const th = (lo + hi) / 2, r = d + 2 * L * Math.sin(th);
+  return { th, r, F: coulombF(q1, q2, r), touch: false };
+}
