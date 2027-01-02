@@ -2,7 +2,7 @@
 // амперметр/вольтметр, ток көзі, реостат, резистор, шам, сымдар, мензурка, сұйық, секундомер, сызғыш, транспортир, шар.
 import * as THREE from '/vendor/three/three.module.js';
 import * as MAT from './materials.js';
-import { fmt } from './engine.js';
+import { fmt, TABLE_Y } from './engine.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
@@ -644,4 +644,32 @@ export function multimeter({ unit = 'В', color = 0xe7b92f } = {}) {
   const terms = [-0.02, 0.02].map((tx, i) => { const t = new THREE.Group(); t.add(mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.006, 12), MAT.plastic(i ? 0xb71c1c : 0x1d1f22), 0, 0, 0)); t.position.set(tx, 0.027, 0.058); g.add(t); return t; });
   let last = null;
   return { group: g, terms, show(text) { if (text !== last) { last = text; d.redraw(text); } } };
+}
+
+// ---------- ғарыш диорамасы: іші қара сфера + жұлдыздар, тұғырда ----------
+// Камера қай жақтан қараса да астрономиялық нысан қара аспан аясында көрінеді (сфера тұйық, үстелдің үстінде).
+export function spaceDome({ R = 0.4, center = V(0, TABLE_Y + 0.42, -0.1), stars = 300, seed = 4 } = {}) {
+  const g = new THREE.Group(); g.name = 'spaceDome';
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(R, 48, 32), new THREE.MeshBasicMaterial({ color: 0x03050b, side: THREE.BackSide })); dome.position.copy(center); dome.userData.shadow = false; g.add(dome);
+  const hS = center.y - R - TABLE_Y;
+  if (hS > 0.005) { const st = mesh(new THREE.CylinderGeometry(0.015, 0.03, hS, 16), MAT.metal('chrome'), center.x, TABLE_Y + hS / 2, center.z); g.add(st); }
+  let sd = seed; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const bg = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0014, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }), stars); bg.frustumCulled = false;
+  const dm = new THREE.Object3D(); for (let i = 0; i < stars; i++) { const u = rnd() * 2 - 1, f = rnd() * 6.283, k = Math.sqrt(1 - u * u); dm.position.set(center.x + R * 0.985 * k * Math.cos(f), center.y + R * 0.985 * u, center.z + R * 0.985 * k * Math.sin(f)); dm.scale.setScalar(0.6 + rnd() * 0.9); dm.updateMatrix(); bg.setMatrixAt(i, dm.matrix); }
+  g.add(bg);
+  return { group: g, dome, center: center.clone(), R };
+}
+
+// ---------- шыны термометр (спирт бағанасы, шкала) ----------
+// set(T) — бағана биіктігі T-ге сызықты; шкала min…max °C, әр 10 °C белгі.
+export function thermometer({ L = 0.2, min = 0, max = 100 } = {}) {
+  const g = new THREE.Group(); g.name = 'thermometer';
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05, transmission: 0.6, thickness: 0.002 });
+  g.add(mesh(new THREE.CylinderGeometry(0.0035, 0.0035, L, 14), glass, 0, L / 2 + 0.006, 0));
+  const bulb = mesh(new THREE.SphereGeometry(0.0055, 16, 12), new THREE.MeshStandardMaterial({ color: 0xd2382b, roughness: 0.3 }), 0, 0.006, 0); g.add(bulb);
+  const colM = new THREE.MeshStandardMaterial({ color: 0xd2382b, roughness: 0.3 }), col = mesh(new THREE.CylinderGeometry(0.0018, 0.0018, 1, 8), colM); g.add(col);
+  const sc = MAT.drawTexture(64, 512, (c, w, h) => { c.fillStyle = '#f7f5ee'; c.fillRect(0, 0, w, h); c.fillStyle = '#222'; c.font = '600 20px sans-serif'; for (let T = min; T <= max + 1e-9; T += 2) { const y = h - 8 - ((T - min) / (max - min)) * (h - 16); const big = Math.abs(T % 10) < 1e-9; c.fillRect(0, y - 1, big ? 22 : 12, 2); if (Math.abs(T % 20) < 1e-9) c.fillText(String(T), 26, y + 7); } });
+  const plate = mesh(new THREE.PlaneGeometry(0.014, L - 0.01), new THREE.MeshStandardMaterial({ map: sc.tex, roughness: 0.7 }), 0.009, L / 2 + 0.008, 0); g.add(plate);
+  const y0 = 0.006 + 0.005 + 0.003, span = L - 0.02;
+  return { group: g, set(T) { const f = Math.max(0.01, Math.min(1, (T - min) / (max - min))); col.scale.y = f * span + 0.004; col.position.y = y0 - 0.004 + (f * span + 0.004) / 2; } };
 }
