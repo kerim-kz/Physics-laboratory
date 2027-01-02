@@ -673,3 +673,17 @@ export function thermometer({ L = 0.2, min = 0, max = 100 } = {}) {
   const y0 = 0.006 + 0.005 + 0.003, span = L - 0.02;
   return { group: g, set(T) { const f = Math.max(0.01, Math.min(1, (T - min) / (max - min))); col.scale.y = f * span + 0.004; col.position.y = y0 - 0.004 + (f * span + 0.004) / 2; } };
 }
+
+// Тұрақты жолақ магнит: N (қызыл) +x жақта, S (көк) −x жақта; әріптер үсті мен бүйірлерінде.
+const magLetter = {};
+function magTex(L) { return (magLetter[L] ||= MAT.drawTexture(64, 64, (c, w, h) => { c.fillStyle = '#fff'; c.font = '700 48px "IBM Plex Sans", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(L, w / 2, h / 2 + 3); }).tex); }
+export function barMagnet({ L = 0.1, T = 0.016 } = {}) {
+  const g = new THREE.Group(); g.name = 'magnet';
+  const red = new THREE.MeshStandardMaterial({ color: 0xc62828, roughness: 0.45, metalness: 0.2 }), blue = new THREE.MeshStandardMaterial({ color: 0x1e5fb4, roughness: 0.45, metalness: 0.2 });
+  for (const s of [1, -1]) {
+    const half = new THREE.Mesh(new THREE.BoxGeometry(L / 2, T, T), s > 0 ? red : blue); half.position.x = (s * L) / 4; half.castShadow = true; g.add(half);
+    const m = new THREE.MeshBasicMaterial({ map: magTex(s > 0 ? 'N' : 'S'), transparent: true }), sz = Math.min(T * 0.9, L * 0.2);
+    for (const [rx, ry, y, z] of [[-Math.PI / 2, 0, T / 2 + 0.0005, 0], [0, 0, 0, T / 2 + 0.0005], [0, Math.PI, 0, -T / 2 - 0.0005]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz), m); p.rotation.set(rx, ry, 0); p.position.set(s * L * 0.36, y, z); g.add(p); }
+  }
+  return { group: g, L, T };
+}

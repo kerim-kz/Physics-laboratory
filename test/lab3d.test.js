@@ -1146,3 +1146,51 @@ describe('линзалар жүйесі', () => {
     const t = lensSystem(1e9, 0.2, 0.05, 0.25); assert.ok(Math.abs(t.d2 - 0.05) < 1e-6); // телескоп: F₁ + F₂ = l → шексіздік
   });
 });
+
+// ================= 22-топ =================
+import { LENZ, lenzFlux, lenzForce, lorentzGamma, LEBEDEV, lightPressure, lebedevStep, fizeau, larmor, bWire, bSolenoid, bSolenoidAxis, bMagnet, massSpec } from '../public/js/lab3d/physics.js';
+
+describe('Ленц ережесі', () => {
+  test('B ағыны үздіксіз (магнит сақинадан өткенде), алыста → 0; жақындағанда сақина тебіледі', () => {
+    const eps = 1e-7, z = LENZ.Lm / 2; assert.ok(Math.abs(lenzFlux(z + eps, 1) - lenzFlux(z - eps, 1)) < 1e-8); // секіріс болса ~ μ₀q = 2,35·10⁻⁴ болар еді
+    assert.ok(Math.abs(lenzFlux(5, 1)) < 1e-9 && Math.abs(lenzFlux(0.1, 1) + lenzFlux(0.1, -1)) < 1e-15);
+    const app = lenzForce(0.06, -0.5, 0, 1), rec = lenzForce(0.06, 0.5, 0, 1);
+    assert.ok(app.F < 0 && rec.F > 0 && Math.abs(app.F + rec.F) < 1e-12); // магнит +x жақта: жақындау → сақина −x (тебілу)
+    assert.equal(lenzForce(0.06, -0.5, 0, 1, false).F, 0);
+  });
+});
+describe('жарық сағаты', () => {
+  test('γ(0,6) = 1,25; τ = γτ₀ = 25 нс; L = L₀/γ', () => { assert.ok(Math.abs(lorentzGamma(0.6) - 1.25) < 1e-12); assert.ok(Math.abs(lorentzGamma(0.6) * 20 - 25) < 1e-9 && Math.abs(100 / lorentzGamma(0.8) - 60) < 1e-9); });
+});
+describe('жарық қысымы', () => {
+  test('айнаға қысым қара бетке қарағанда 2 есе; Лебедев таразысы θ → M/κ', () => {
+    assert.ok(Math.abs(lightPressure(1400, 1) / lightPressure(1400, 0) - 2) < 1e-12 && Math.abs(lightPressure(1400, 0) - 4.67e-6) < 0.01e-6);
+    const S = { th: 0, w: 0 }; for (let i = 0; i < 40000; i++) lebedevStep(S, 1400, 1, 0.01);
+    const th = (lightPressure(1400, 1) * LEBEDEV.S * LEBEDEV.r) / LEBEDEV.kappa; assert.ok(Math.abs(S.th - th) / th < 0.01);
+  });
+});
+describe('Физо әдісі', () => {
+  test('ν₁ = c/(4LN); ν₁-де қараңғы, 2ν₁-де жарық', () => {
+    const q = fizeau(0, 720, 8633); assert.ok(Math.abs(q.nu1 - 299792458 / (4 * 8633 * 720)) < 1e-9 && q.I === 1);
+    assert.ok(fizeau(q.nu1, 720, 8633).I < 1e-9 && fizeau(2 * q.nu1, 720, 8633).I > 1 - 1e-9 && Math.abs(fizeau(q.nu1 / 2, 720, 8633).I - 0.5) < 1e-9);
+  });
+});
+describe('Лоренц күші', () => {
+  test('протон: v = 2·10⁶ м/с, B = 50 мТл → R = 41,76 см, T = 1,312 мкс; T жылдамдыққа тәуелсіз', () => {
+    const a = larmor(1.6726e-27, 1.602e-19, 2e6, 0.05), b = larmor(1.6726e-27, 1.602e-19, 8e6, 0.05);
+    assert.ok(Math.abs(a.R - 0.4176) < 1e-4 && Math.abs(a.T - 1.312e-6) < 1e-9 && a.T === b.T && Math.abs(b.R / a.R - 4) < 1e-12);
+  });
+});
+describe('магнит өрісі', () => {
+  test('түзу ток μ₀I/(2πr); соленоид: сандық Био–Савар = аналитикалық ось формуласы; магнит өрісі симметриялы', () => {
+    const w = bWire(5, 0.05, 0); assert.ok(Math.abs(Math.hypot(...w) - 2e-5) < 1e-10 && w[2] < 0);
+    for (const x of [0, 0.08, 0.15]) { const n = bSolenoid(5, 200, 0.2, 0.04, x, 0, 0, 24)[0], a = bSolenoidAxis(5, 200, 0.2, 0.04, x); assert.ok(Math.abs(n - a) / a < 0.01); }
+    assert.ok(Math.abs(bSolenoidAxis(5, 200, 0.2, 0.04, 0) - (4e-7 * Math.PI * 1000 * 5) * 0.1 / Math.hypot(0.1, 0.04)) < 1e-9);
+    const m1 = bMagnet(5.8e-5, 0.1, 0.1, 0, 0), m2 = bMagnet(5.8e-5, 0.1, -0.1, 0, 0); assert.ok(m1[0] > 0 && Math.abs(m1[0] - m2[0]) < 1e-15);
+  });
+});
+describe('масс-спектрометр', () => {
+  test('v = E/B; r₂/r₁ = m₂/m₁; ²⁰Ne, E = 20 кВ/м, B = 0,1 Тл → r = 41,46 см', () => {
+    const q = massSpec(20, 22, 2e4, 0.1); assert.ok(Math.abs(q.v - 2e5) < 1e-9 && Math.abs(q.r2 / q.r1 - 1.1) < 1e-12 && Math.abs(q.r1 - 0.41457) < 1e-4);
+  });
+});
