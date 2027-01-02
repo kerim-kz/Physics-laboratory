@@ -1328,3 +1328,32 @@ describe('3D: 26-топ (сорғы, кварктар, сәулелер, рад�
     const p = relKin(1000, RELP.p[1]); assert.ok(Math.abs(p.E ** 2 - p.pc ** 2 - RELP.p[1] ** 2) < 1e-6); assert.ok(relKin(1e4, RELP.e[1]).b < 1);
   });
 });
+
+import { relMotion, forcedAmp, tubeRes, soundV, RHO_W, rheoCircuit, rippleAmp, riverCross, ROCKET_M0, rocketMass, rocketStep } from '../public/js/lab3d/physics.js';
+describe('3D: 27-топ (салыстырмалы қозғалыс, резонанс, резонанс түтігі, реостат, толқын ваннасы, өзен, зымыран)', () => {
+  test('салыстырмалы қозғалыс: 90 − 60 = 30 км/сағ, 250 м → 30 с; қарсы: 150 км/сағ → 6 с', () => {
+    const a = relMotion(60, 90, 250, 'same'), b = relMotion(60, 90, 250, 'opp'); assert.equal(a.vrel, 30); assert.ok(Math.abs(a.tm - 30) < 1e-9); assert.equal(b.vrel, 150); assert.ok(Math.abs(b.tm - 6) < 1e-9); assert.equal(relMotion(90, 60, 250, 'same').tm, Infinity);
+  });
+  test('еріксіз тербелістер: төменгі жиілікте A → A₀, резонанста A ≈ A₀ω₀/(2β); сандық интегралдау теориямен сәйкес', () => {
+    assert.ok(Math.abs(forcedAmp(0.02, 20, 1, 0.2, 1e-4) - 0.02) < 1e-6); const w0 = Math.sqrt(20); assert.ok(Math.abs(forcedAmp(0.02, 20, 1, 0.2, w0 / (2 * Math.PI)) - (0.02 * w0) / 0.4) < 1e-9);
+    const S = { x: 0, v: 0, ph: 0 }, f = 0.5, h = 0.001; let mx = 0; for (let i = 0; i < 80000; i++) { S.ph += 2 * Math.PI * f * h; const a = -0.4 * S.v - 20 * (S.x - 0.02 * Math.cos(S.ph)); S.v += a * h; S.x += S.v * h; if (i > 60000) mx = Math.max(mx, Math.abs(S.x)); }
+    assert.ok(Math.abs(mx / forcedAmp(0.02, 20, 1, 0.2, f) - 1) < 0.01);
+  });
+  test('резонанс түтігі: 440 Гц, 20 °C → λ = 78 см, L₂ − L₁ = λ/2', () => {
+    const r = tubeRes(440, 20); assert.equal(soundV(20), 343); assert.ok(Math.abs(r.lam - 0.7795) < 1e-3); assert.ok(Math.abs(r.L[1] - r.L[0] - r.lam / 2) < 1e-12); assert.ok(Math.abs(r.L[0] - (r.lam / 4 - 0.009)) < 1e-12);
+  });
+  test('реостат: R = ρl/S; нихром 5 м, 0,5 мм² → 11 Ом; жартысы → I = 6/11,5 А', () => {
+    const r = rheoCircuit('nichrome', 5, 0.5, 0.5); assert.ok(Math.abs(r.Rmax - 11) < 1e-12); assert.ok(Math.abs(r.I - 6 / 11.5) < 1e-12); assert.equal(rheoCircuit('cu', 5, 0.5, 0).I, 1); assert.ok(RHO_W.cu[1] < RHO_W.nichrome[1]);
+  });
+  test('толқын ваннасы: екі көздің ортаңғы сызығында максимум, жол айырымы λ/2 болған нүктеде минимум', () => {
+    const lam = 0.028, d = 0.08, x = 0.2; const I = (z) => { const [a, b] = rippleAmp(x, z, 'two', d, lam); return a * a + b * b; };
+    const L = x + 0.22, zmin = (() => { let z = 0; for (; z < 0.2; z += 1e-5) { const dl = Math.hypot(L, z + d / 2) - Math.hypot(L, z - d / 2); if (dl >= lam / 2) break; } return z; })();
+    assert.ok(I(zmin) < 0.02 * I(0));
+  });
+  test('өзен: α = 0 → t = D/v₁, ығысу = v₂t; sin α₀ = v₂/v₁ → ығысу 0', () => {
+    const a = riverCross(4, 2, 0); assert.ok(Math.abs(a.t - 30) < 1e-12 && Math.abs(a.drift - 60) < 1e-12); const b = riverCross(4, 2, 30); assert.ok(Math.abs(b.drift) < 1e-9);
+  });
+  test('зымыран: ғарышта сандық жылдамдық = u ln(m₀/m); Жерде − g t', () => {
+    for (const g of [0, 9.81]) { const S = { t: 0, h: 0, v: 0 }; while (S.t < 120 - 1e-9) rocketStep(S, 3000, 80, 120, g, 0.001); const vc = 3000 * Math.log(ROCKET_M0 / rocketMass(80, 120, 120)) - g * 120; assert.ok(Math.abs(S.v - vc) < 2, `${S.v} vs ${vc}`); }
+  });
+});
