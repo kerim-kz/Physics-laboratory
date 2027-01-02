@@ -929,3 +929,57 @@ export function orbitVerdict(v, r) {
 export const PC = { ly: 3.2616, km: 3.0857e13 };
 export const parallaxDist = (p) => ({ pc: 1 / p, ly: PC.ly / p, km: PC.km / p });
 export const horizDist = (pSec, R = 6371) => R / Math.sin((pSec / 3600) * (Math.PI / 180));
+// Параллель токтар: бірлік ұзындыққа күш F/l = μ₀I₁I₂/(2πd); I₁-дің I₂ орнындағы өрісі B = μ₀I₁/(2πd).
+export function parallelForce(I1, I2, d) { const MU0 = 4 * Math.PI * 1e-7; return { B: (MU0 * I1) / (2 * Math.PI * d), Fl: (MU0 * I1 * I2) / (2 * Math.PI * d) }; }
+// Мұзды қыздыру: −20 °C мұз → балқу → су → қайнау → бу (120 °C-қа дейін). c_мұз 2100, λ 3,4·10⁵, c_су 4200, L 2,3·10⁶, c_бу 2000 (2D нұсқадағы мәндер).
+export const PHASE = { ci: 2100, lam: 3.4e5, cw: 4200, L: 2.3e6, cs: 2000, T0: -20, TE: 120 };
+export function phaseStages(m) { const { ci, lam, cw, L, cs, T0, TE } = PHASE; return [ci * m * (0 - T0), lam * m, cw * m * 100, L * m, cs * m * (TE - 100)]; }
+export function phaseState(Q, m) {
+  const st = phaseStages(m), { T0, TE } = PHASE; let acc = 0;
+  for (let i = 0; i < 5; i++) {
+    if (Q <= acc + st[i]) { const f = (Q - acc) / st[i]; return { i, f, T: [T0 + f * -T0, 0, 100 * f, 100, 100 + f * (TE - 100)][i] }; }
+    acc += st[i];
+  }
+  return { i: 4, f: 1, T: TE, end: true };
+}
+// Фазалық диаграмма (p–T). Булану қисығы — Антуан түрі ln p = A − B/(T + C), үш нақты нүкте арқылы: үштік нүкте, қалыпты қайнау
+// (су: 100 °C, 101 325 Па; CO₂: 0 °C, 3,485 МПа) және кризистік нүкте. Сублимация — Клапейрон–Клаузиус: ln p = ln p_t + (L_s/R)(1/T_t − 1/T)
+// (су: L_s/R = 6136 К, CO₂: 3031 К). Балқу — түзу T_m(p) = T_t + k_m(p − p_t).
+export const PHSUB = {
+  h2o: { n: 'Су', Tt: 273.16, pt: 611.7, Tc: 647.1, pc: 22.06e6, nb: [373.15, 101325], bs: 6136, km: -7.4e-8, Tmin: 173, Tmax: 723 },
+  co2: { n: 'Көмірқышқыл газы', Tt: 216.6, pt: 518e3, Tc: 304.1, pc: 7.38e6, nb: [273.15, 3.485e6], bs: 3031, km: 2.0e-7, Tmin: 153, Tmax: 373 },
+};
+function antoine(T1, p1, T2, p2, T3, p3) {
+  const L1 = Math.log(p1), L2 = Math.log(p2), L3 = Math.log(p3), r = (L1 - L2) / (L2 - L3);
+  const f = (C) => (1 / (T2 + C) - 1 / (T1 + C)) / (1 / (T3 + C) - 1 / (T2 + C)) - r;
+  let lo = -T1 + 1, hi = 2000; for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (Math.sign(f(m)) === Math.sign(f(lo))) lo = m; else hi = m; }
+  const C = (lo + hi) / 2, B = (L1 - L2) / (1 / (T2 + C) - 1 / (T1 + C)), A = L1 + B / (T1 + C); return { A, B, C };
+}
+export function phaseCurves(s) {
+  const an = s._an || (s._an = antoine(s.Tt, s.pt, s.nb[0], s.nb[1], s.Tc, s.pc));
+  return { pv: (T) => Math.exp(an.A - an.B / (T + an.C)), ps: (T) => s.pt * Math.exp(s.bs * (1 / s.Tt - 1 / T)), Tm: (p) => s.Tt + s.km * (p - s.pt) };
+}
+export function phaseOf(s, T, p) {
+  const c = phaseCurves(s), pg = T < s.Tt ? c.ps(T) : T < s.Tc ? c.pv(T) : s.pc;
+  if (T >= s.Tc && p >= s.pc) return 'sc';
+  if (p < pg || (T >= s.Tc && p < s.pc)) return 'gas';
+  if (T < c.Tm(p)) return 'solid';
+  return 'liq';
+}
+// Фотоэффект: hν = A + E_k max, E = 1239,84 эВ·нм / λ; тежеуші кернеу U_т = E_k/e; қызыл шекара λ_max = hc/A.
+// Фототок моделі: электрондардың бастапқы энергиялары 0…E_k аралығында бірқалыпты таралған деп алынады, сонда анодқа жететін үлес 1 − U/U_т.
+export function photoEffect(lam, A, U = 0) {
+  const E = HC_EVNM / lam, Ek = Math.max(0, E - A), frac = Ek > 0 ? Math.max(0, Math.min(1, 1 - U / Ek)) : 0;
+  return { E, A, Ek, Ut: Ek, red: HC_EVNM / A, frac, nu: 299792458 / (lam * 1e-9) };
+}
+// Малюс заңы: табиғи жарық поляризатордан кейін I₀ = ½; анализатордан кейін I = I₀cos²φ. Ортада 45°-тағы үшінші поляроид болса,
+// I = ½·cos²45°·cos²(φ − 45°). Поляроидтар идеал деп алынады (жұтылу ескерілмейді).
+export function malus(phiDeg, mid = false) {
+  const f = (phiDeg * Math.PI) / 180;
+  return mid ? 0.5 * Math.cos(Math.PI / 4) ** 2 * Math.cos(f - Math.PI / 4) ** 2 : 0.5 * Math.cos(f) ** 2;
+}
+// Электр энергиясын тасымалдау: I = P/U, R = 0,03 Ом/км · L (2D нұсқадағы шартты мән), ΔP = I²R (P-дан аспайды).
+export function powerLine(PMW, UkV, Lkm, rho = 0.03) {
+  const P = PMW * 1e6, U = UkV * 1e3, I = P / U, R = rho * Lkm, dP = Math.min(P, I * I * R);
+  return { I, R, dP, pct: (dP / P) * 100 };
+}

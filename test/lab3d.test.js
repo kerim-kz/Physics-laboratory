@@ -1268,3 +1268,32 @@ describe('3D: 24-топ (қозғалтқыш, нано, Ньютон III, яд�
     assert.ok(Math.abs(horizDist(3420) - 384261) < 1);
   });
 });
+
+import { parallelForce, phaseState, phaseStages, PHASE, PHSUB, phaseCurves, phaseOf, photoEffect, malus, powerLine } from '../public/js/lab3d/physics.js';
+describe('3D: 25-топ (параллель токтар, фазалық ауысу, фазалық диаграмма, фотоэффект, Малюс, электр желісі)', () => {
+  test('параллель токтар: F/l = μ₀I₁I₂/(2πd); 1 А, 1 м → 2·10⁻⁷ Н/м', () => {
+    assert.ok(Math.abs(parallelForce(1, 1, 1).Fl - 2e-7) < 1e-15); const c = parallelForce(30, 30, 0.03); assert.ok(Math.abs(c.Fl - 6e-3) < 1e-12 && Math.abs(c.B - 2e-4) < 1e-12);
+  });
+  test('мұзды қыздыру: кезеңдер λm, cmΔT, Lm; температура үздіксіз', () => {
+    const m = 0.5, st = phaseStages(m); assert.deepEqual(st.map((q) => Math.round(q)), [21000, 170000, 210000, 1150000, 20000]);
+    let prev = -Infinity; for (let Q = 0; Q <= st.reduce((a, b) => a + b, 0); Q += 500) { const T = phaseState(Q, m).T; assert.ok(T >= prev - 1e-9); prev = T; }
+    assert.equal(phaseState(21000 + 85000, m).T, 0); assert.equal(phaseState(401000 + 500000, m).T, 100); assert.equal(PHASE.TE, 120);
+  });
+  test('фазалық диаграмма: қисықтар үштік, қалыпты қайнау және кризистік нүктелер арқылы өтеді', () => {
+    for (const s of Object.values(PHSUB)) { const c = phaseCurves(s); for (const [T, p] of [[s.Tt, s.pt], s.nb, [s.Tc, s.pc]]) assert.ok(Math.abs(c.pv(T) / p - 1) < 1e-9); assert.ok(Math.abs(c.ps(s.Tt) / s.pt - 1) < 1e-12); }
+    const w = PHSUB.h2o, cw = phaseCurves(w); assert.ok(Math.abs(cw.pv(293.15) - 2339) / 2339 < 0.01); assert.ok(Math.abs(cw.ps(253.15) - 103.3) < 1);
+    assert.equal(phaseOf(w, 293.15, 101325), 'liq'); assert.equal(phaseOf(w, 263.15, 101325), 'solid'); assert.equal(phaseOf(w, 393.15, 101325), 'gas'); assert.equal(phaseOf(w, 700, 3e7), 'sc');
+    assert.equal(phaseOf(PHSUB.co2, 293.15, 101325), 'gas'); assert.ok(Math.abs(phaseCurves(PHSUB.co2).ps(194.65) - 101325) / 101325 < 0.06); // құрғақ мұз −78,5 °C
+  });
+  test('фотоэффект: hν = A + E_k; U_т(ν) көлбеулігі h/e', () => {
+    const a = photoEffect(400, 2.3), b = photoEffect(250, 2.3); assert.ok(Math.abs(a.E - 3.0996) < 1e-3 && Math.abs(a.Ek - 0.7996) < 1e-3 && Math.abs(a.red - 539.06) < 0.01);
+    const h = ((b.Ut - a.Ut) / (b.nu - a.nu)) * 1.602176634e-19; assert.ok(Math.abs(h - 6.626e-34) / 6.626e-34 < 1e-3);
+    assert.equal(photoEffect(650, 2.3).Ek, 0); assert.equal(photoEffect(400, 2.3, 0.8).frac, 0); assert.ok(Math.abs(photoEffect(400, 2.3, 0.4).frac - 0.4998) < 1e-3);
+  });
+  test('Малюс заңы: I = I₀cos²φ; үш поляроид: ⅛', () => {
+    assert.equal(malus(0), 0.5); assert.ok(Math.abs(malus(60) - 0.125) < 1e-12); assert.ok(malus(90) < 1e-30); assert.ok(Math.abs(malus(90, true) - 0.125) < 1e-12);
+  });
+  test('электр желісі: ΔP = P²R/U²; кернеу 2 есе → шығын 4 есе кем', () => {
+    const a = powerLine(300, 220, 400), b = powerLine(300, 440, 400); assert.ok(Math.abs(a.dP - 22.31e6) < 0.01e6); assert.ok(Math.abs(a.dP / b.dP - 4) < 1e-9);
+  });
+});
